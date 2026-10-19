@@ -125,7 +125,7 @@ function buildDesktopV1() {
   replace('macOS / unlock', () => {
     const p = shell('macOS / unlock');
     icon(p, 'lock-keyhole', 408, 192); heading(p, 'Рабочая.taypeer', 440, 186, 480);
-    caption(p, '~/Documents/Рабочая.taypeer', 408, 226, 536, 'muted', 24);
+    caption(p, 'Внутренняя рабочая копия · профиль Taypeer', 408, 226, 536, 'muted', 24);
     field(p, 'Мастер-пароль', '••••••••••••', 408, 284, 536, {secret:true});
     caption(p, 'Подготовка ключа при последнем входе: 1,2 с', 568, 328, 376, 'muted', 40);
     button(p, 'Назад', 408, 398, 104);
@@ -182,6 +182,7 @@ function buildDesktopV1() {
       {label:'Рабочая копия',value:'~/Library/Application Support/Taypeer/Рабочая.taypeer',type:'readonly',width:600,height:56},
       {label:'Размер файла',value:'2,4 МБ',type:'readonly'},
       {label:'Режим доступа',value:'Чтение и запись',type:'readonly'},
+      {label:'Перенос рабочего файла',value:'Перенести',type:'action',width:128},
     ];
   }
   function settingsDataItems() {
@@ -294,7 +295,7 @@ function buildDesktopV1() {
     return region;
   }
   contentRegion('Dialog / create','Database form',0,76,720,472);
-  contentRegion('Dialog / group','Group form',0,80,680,248);
+  contentRegion('Dialog / group','Group form',0,80,680,288);
   contentRegion('Dialog / invite','Invitation content',24,88,696,244);
   // The generator already has no title or dialog chrome; its full builder
   // includes the close/use footer and the 24 px internal inset.
@@ -418,11 +419,14 @@ function buildDesktopV1() {
     fresh.findAll(n => n.name.startsWith('Input / row /')).forEach(n => {
       n.children.filter(c => c.type === 'TEXT').forEach(c => {c.characters = n.name.includes('Срок действия') ? 'Бессрочно' : '';});
     });
-    const group = modal('group', 'Создать группу', 340);
+    const group = modal('group', 'Создать группу', 450);
     field(group, 'Название', 'Сервисы', 24, 80, 632);
-    multiline(group, 'Описание', 'Сервисы для работы', 24, 124, 632, 72);
-    text(group, 'Иконка', 24, 218, 144, 13, 'muted');
-    button(group, 'Выбрать иконку', 184, 212, 216, 'default', false, 'folder');
+    field(group, 'Родитель', 'Работа', 24, 128, 632, {select:true});
+    multiline(group, 'Описание', 'Сервисы для работы', 24, 176, 632, 64);
+    text(group, 'Иконка', 24, 268, 144, 13, 'muted');
+    button(group, 'Выбрать иконку', 184, 262, 216, 'default', false, 'folder');
+    button(group, 'Загрузить по URL', 412, 262, 244).name='Action / group / image-url';
+    caption(group, 'Поля, родитель и значок сохраняются одной кнопкой.\nМожно выбрать верхний уровень; своё поддерево недоступно.', 184, 310, 472, 'muted', 56);
     group.findAll(n=>n.name==='Icon button / Закрыть диалог').forEach(n=>n.remove());
     footer(group,'Сохранить',{kind:'default',width:136});
     const unsaved=modal('unsaved','Сохранить изменения?',280);
@@ -438,6 +442,13 @@ function buildDesktopV1() {
     field(moveGroup,'Положение','Перед «Инфраструктура»',24,186,632,{select:true});
     caption(moveGroup,'Можно выбрать верхний уровень. Перемещение внутрь\nсвоего поддерева недоступно.',24,254,632,'muted',56);
     footer(moveGroup,'Переместить');
+
+    const moveDatabase=modal('move-database','Перенести рабочий файл',400,744);
+    text(moveDatabase,'Текущее место',24,84,144,13,'muted');
+    caption(moveDatabase,'~/Library/Application Support/Taypeer/\nРабочая.taypeer',184,84,536,'fg',48);
+    fileField(moveDatabase,'Новое место','~/Documents/Taypeer/Рабочая.taypeer',24,164,696);
+    caption(moveDatabase,'Дальнейшие сохранения будут использовать новое место.\nПри ошибке прежняя рабочая копия остаётся активной.',24,236,696,'muted',52);
+    footer(moveDatabase,'Перенести',{kind:'default',width:184});
 
     const trash = utility('trash', 'Корзина');
     button(trash, 'Очистить корзину…', 1056, 51, 232, 'danger');
@@ -577,15 +588,15 @@ function buildDesktopV1() {
     heading(receive, 'Получить базу данных', 352, 152, 640);
     caption(receive, 'Приглашение', 352, 200, 640);
     multiline(receive, 'Код', DEMO_INVITATION.code, 352, 240, 640, 108);
-    field(receive,'Мастер-пароль','',352,368,640,{secret:true});
-    caption(receive, 'Вставьте приглашение управляющего устройства и введите мастер-пароль БД. Рабочая копия создаётся во внутреннем хранилище без выбора файла.', 512, 420, 480, 'muted', 60);
+    button(receive,'Сканировать QR',352,368,216,'default',false,'camera');
+    caption(receive, 'Введите код или сканируйте QR. После допуска и загрузки зашифрованной внутренней копии откроется разблокировка с мастер-паролем.', 512, 420, 480, 'muted', 60);
     button(receive, 'Назад', 352, 520, 128);
     button(receive, 'Подключиться', 792, 520, 200, 'primary');
-    const scanner = modal('scan-qr', 'Сканировать приглашение', 464, 600);
+    const scanner = modal('scan-qr', 'Сканировать приглашение', 500, 600);
     const camera = box(scanner, 'Camera preview', 24, 76, 552, 248, 'panel', 4, true);
     box(camera, 'QR capture area', 188, 38, 176, 176, '', 4, true);
     caption(camera, 'Наведите камеру на QR', 96, 216, 360, 'muted', 24);
-    caption(scanner, 'Доступ к камере запрашивается средствами macOS.', 24, 346, 552);
+    caption(scanner, 'Доступ к камере запрашивается средствами macOS.\nQR заполняет код; подключение запускается отдельной кнопкой.', 24, 346, 552, 'muted', 52);
     footer(scanner, 'Ввести код', {kind:'default', width:176});
 
     function passwordOperation(name, title, action, revoke = false) {
@@ -713,10 +724,10 @@ function buildDesktopV1() {
     menu(nav,'Фильтр записей',448,860,392,[['Все записи','','selected'],'Локальные черновики']);
 
     const actions = sheet('Menus / objects','Действия над объектами','Все команды доступны без наведения; деструктивные операции требуют точного подтверждения.',1120);
-    menu(actions,'Группа',24,112,392,['Создать группу…','Изменить группу…','Клонировать группу…','Переместить группу…',['Удалить группу…','','danger'],'Загрузить значки…']);
+    menu(actions,'Группа',24,112,392,['Создать группу…','Изменить группу…','Клонировать группу…','Переместить группу…','История группы…',['Удалить группу…','','danger'],'Загрузить значки…']);
     menu(actions,'Запись',448,112,392,['Редактировать запись','Клонировать запись…','Переместить в группу…',['Удалить запись…','','danger'],'Копировать логин','Копировать пароль']);
     menu(actions,'Вложение / режим правок',872,112,424,['Сохранить наружу…','Переименовать…','Заменить файлом…',['Удалить вложение','','danger']]);
-    menu(actions,'Пустое место дерева',24,390,392,['Создать группу…']);
+    menu(actions,'Пустое место дерева',24,424,392,['Создать группу…']);
     menu(actions,'Атрибут / режим правок',448,424,392,['Показать значение','Копировать значение',['Удалить атрибут','','danger']]);
     menu(actions,'История',872,350,424,['Просмотреть версию…','Сравнить с текущей…','Восстановить версию…',['Очистить историю…','','danger']]);
     menu(actions,'Доверенное устройство',24,570,392,['Синхронизировать','Передать управление…',['Отозвать доступ…','','danger']]);
@@ -728,9 +739,9 @@ function buildDesktopV1() {
     const nesting=sample(actions,'Перемещение внутрь группы',872,650,424,180);
     box(nesting,'Drop target',12,14,400,40,'selected',4,true); icon(nesting,'folder',24,26); text(nesting,'Работа',52,24,352,13);
     caption(nesting,'Сервисы → Работа',24,86,376);
-    caption(actions,'Создание и изменение группы используют Dialog / group. Клонирование сохраняет родителя исходной группы;\nизменяемое имя задаётся в той же форме. Клонирование записи открывает новый черновик в её группе.',24,984,1272,'muted',64);
+    caption(actions,'Создание и изменение группы используют Dialog / group; URL значка открывает Dialog / image-url.\nРодитель входит в общий черновик. Клонирование начинает с родителя исходной группы и новых ID всего поддерева.\nКлонирование записи открывает новый черновик в её группе.',24,984,1272,'muted',72);
 
-    const session = sheet('States / session','Вход, черновики и надёжное сохранение','Варианты общих компонентов: причина, доступное действие и сохранённый ввод.',1300);
+    const session = sheet('States / session','Вход, черновики и надёжное сохранение','Варианты общих компонентов: причина, доступное действие и сохранённый ввод.',1980);
     const login = sample(session,'Неверный пароль / Touch ID недоступен',24,112,616,218);
     field(login,'Мастер-пароль','••••••••••••',16,24,584,{secret:true,error:true});
     caption(login,'Не удалось разблокировать БД. Проверьте пароль.',176,70,408,'danger',40);
@@ -755,12 +766,28 @@ function buildDesktopV1() {
     const saveError = sample(session,'Ошибка подтверждения записи',672,676,624,202);
     notice(saveError,'write failure','Не удалось сохранить: нет доступа к файлу.\nИзменения остались в форме.',16,20,592,{tone:'danger',h:80});
     button(saveError,'Вернуться',208,138,176); button(saveError,'Повторить',400,138,208,'primary');
-    notice(session,'missing file','Файл ~/Documents/Рабочая.taypeer не найден.',24,966,616,{action:'Выбрать снова…'});
+    notice(session,'missing file','Внутренняя рабочая копия «Рабочая.taypeer» не найдена.',24,966,616,{action:'Выбрать снова…'});
     notice(session,'corrupt file','Файл повреждён. Исходный файл не изменён.',672,966,624,{tone:'danger',action:'Выбрать файл…'});
     notice(session,'biometric setup','Touch ID настраивается только для этой БД на этом Mac.',24,1070,616,{action:'Включить…',h:84});
     notice(session,'lost password','Без мастер-пароля и работающей биометрии\nвосстановить доступ невозможно.',672,1070,624,{h:84});
+    const moved=sample(session,'Перенос рабочего файла / завершён',24,1210,616,202);
+    heading(moved,'Рабочий файл перенесён',16,20,584);
+    caption(moved,'~/Documents/Taypeer/Рабочая.taypeer',16,64,584,'fg',24);
+    caption(moved,'Запись и сохранность подтверждены. Каталог БД обновлён;\nтекущая рабочая копия находится по новому адресу.',16,108,584,'muted',64);
+    const moveFailure=sample(session,'Перенос рабочего файла / ошибка или отмена',672,1210,624,202);
+    notice(moveFailure,'move database failure','Не удалось перенести файл: нет доступа к месту.\nПрежняя рабочая копия остаётся текущей.',16,20,592,{tone:'danger',h:80});
+    caption(moveFailure,'Отмена выбора места не меняет файл или каталог.\nОшибку можно исправить и повторить перенос.',16,124,592,'muted',56);
+    const knownFile=sample(session,'Повторное открытие известной БД',24,1500,616,226);
+    heading(knownFile,'Открыта существующая рабочая копия',16,20,584);
+    caption(knownFile,'Выбранный .taypeer уже зарегистрирован.\nСуществующая рабочая копия открывается автоматически.',16,64,584,'muted',56);
+    caption(knownFile,'Дубликат не создан. Исходный файл не перезаписан;\nнового сетевого допуска нет.',16,148,584,'muted',56);
+    const linux=sample(session,'Linux / общий desktop',672,1500,624,392);
+    field(linux,'Мастер-пароль','••••••••••••',16,20,592,{secret:true});
+    button(linux,'Разблокировать',384,76,224,'primary');
+    settingGroup(linux,'Настройки устройства',132,[{label:'Автоблокировка',value:'5 минут'},{label:'Очистка буфера',value:'30 секунд'}]);
+    caption(linux,'Touch ID скрыт. Используются системные файловые диалоги.\nCtrl+F — поиск; Ctrl+S — сохранить.\nКомпозиция записей и правила черновиков общие с macOS.',16,300,592,'muted',72);
 
-    const exchange = sheet('States / exchange','Получение БД и обмен','Получение подтверждает сохранение зашифрованных данных. Применение доступно после входа.',1280);
+    const exchange = sheet('States / exchange','Получение БД и обмен','Получение подтверждает сохранение зашифрованных данных. Применение доступно после входа.',1580);
     const waiting=sample(exchange,'Получение БД / ожидание подтверждения',24,112,616,170);
     heading(waiting,'Ожидается подтверждение',16,20,584);
     caption(waiting,'Разрешите подключение этого Mac\nна управляющем устройстве.',16,58,584,'muted',48);
@@ -786,6 +813,13 @@ function buildDesktopV1() {
     notice(exchange,'direct unavailable','Прямое соединение недоступно. Relay отключены.',672,998,624,{action:'Настройки…',h:76});
     notice(exchange,'camera denied','Камера недоступна. Можно ввести код приглашения.',24,1078,616,{action:'Ввести код',h:76});
     notice(exchange,'handoff waiting','Передача управления начата.\nОжидается устройство 000000000001.',672,1118,624,{action:'Продолжить',h:76});
+    const firstUnlock=sample(exchange,'После перезапуска / до первого входа',24,1290,616,214);
+    heading(firstUnlock,'Обмен этой БД ещё не запущен',16,20,584);
+    caption(firstUnlock,'После перезапуска сначала разблокируйте эту БД.\nВход в другую БД не активирует её обмен.',16,66,584,'muted',56);
+    button(firstUnlock,'Разблокировать',376,158,224);
+    const relocked=sample(exchange,'После первого входа / повторная блокировка',672,1290,624,214);
+    heading(relocked,'Зашифрованный обмен продолжается',16,20,592);
+    caption(relocked,'Открытые данные и ключи чтения недоступны.\nНовые изменения надёжно принимаются без применения;\nдля применения нужно снова разблокировать эту БД.',16,68,592,'muted',80);
 
     const cases=sheet('States / alternatives','История альтернатив и отложенные данные','Объединение автоматическое; исходные значения доступны в истории.',1260);
     notice(cases,'workspace conflicts','Объединено. Альтернативные значения доступны в истории.',24,112,1272,{action:'История…'});
@@ -857,7 +891,7 @@ function buildDesktopV1() {
     caption(prefs,'При отсутствии результатов Kit оставляет область пустой.\nОчистка запроса возвращает список параметров.',672,1560,624,'muted',56);
     const accessSettings=sample(prefs,'База данных / Устройства и доступ',24,1690,616,248);
     settingGroup(accessSettings,'Устройства и доступ',16,settingsAccessItems());
-    const fileSettings=sample(prefs,'База данных / Рабочий файл',672,1690,624,248);
+    const fileSettings=sample(prefs,'База данных / Рабочий файл',672,1690,624,296);
     settingGroup(fileSettings,'Рабочий файл',16,settingsFileItems());
     const dataSettings=sample(prefs,'База данных / Переходы к данным',24,2040,1272,288);
     settingGroup(dataSettings,'Данные',16,settingsDataItems());
@@ -898,7 +932,7 @@ function buildDesktopV1() {
     notice(copied,'copied','Пароль скопирован. Очистка через 30 секунд.',16,20,592,{tone:'success',h:76});
     caption(copied,'Таймер удаляет только значение, скопированное Taypeer.\nПоследующее копирование другим приложением сохраняется.',16,124,592,'muted',64);
 
-    const compatibility=sheet('States / compatibility','Совместимость, перенос и восстановление','Ограниченный доступ имеет явную причину. Исходные файлы сохраняются при ошибках.',1240);
+    const compatibility=sheet('States / compatibility','Совместимость, перенос и восстановление','Ограниченный доступ имеет явную причину. Исходные файлы сохраняются при ошибках.',1670);
     const readOnly=sample(compatibility,'Чтение без поддержки записи',24,112,616,212);
     notice(readOnly,'read only','Доступно только чтение.\nДля изменений обновите Taypeer.',16,20,584,{h:76});
     button(readOnly,'Редактировать',16,144,208,'disabled'); button(readOnly,'Копировать логин',352,144,248);
@@ -909,15 +943,36 @@ function buildDesktopV1() {
     notice(compatibility,'unsupported sync','Для обмена с устройством 000000000002\nнужна совместимая версия Taypeer.',672,410,624,{action:'Устройства',h:88});
     caption(compatibility,'Несколько локальных черновиков сохраняются независимо.',24,566,616);
     caption(compatibility,'Внешний .taypeer копируется во внутреннее хранилище.',672,566,624);
-    const history=sample(compatibility,'История группы и базы данных',24,734,616,202);
-    caption(history,'Инфраструктура · название и описание',16,24,584);
-    caption(history,'Рабочая · название и описание БД',16,78,584);
-    button(history,'История…',344,146,256);
-    const operation=sample(compatibility,'Надёжное сохранение / миграция',672,734,624,202);
+    const history=sample(compatibility,'История группы и базы данных',24,734,616,700);
+    heading(history,'Группа · сохранённая и текущая версии',16,18,584);
+    const groupComparison=table(history,'group revision comparison',16,60,584,[['Поле',144],['Сохранённая',220],['Текущая',220]],[
+      ['Название','Инфраструктура','Инфраструктура'],
+      ['Описание','Серверы','Серверы и сервисы'],
+      ['Значок','Lucide · folder','Lucide · key-round'],
+      ['Родитель','Работа','Личное']
+    ],{selected:-1});
+    groupComparison.children.filter(n=>n.type==='TEXT'&&n.characters.startsWith('Lucide · ')).forEach(n=>{
+      icon(groupComparison,n.characters.endsWith('folder')?'folder':'key-round',n.x,n.y+2);
+      n.x+=24;n.resize(n.width-24,n.height);
+    });
+    field(history,'Родитель','Работа',16,310,584,{select:true});
+    caption(history,'При восстановлении выберите активную группу\nили верхний уровень. ID группы сохраняется.',176,354,424,'muted',52);
+    button(history,'Восстановить группу',16,416,224);
+    heading(history,'БД · только название и описание',16,474,584);
+    table(history,'database revision comparison',16,516,584,[['Поле',144],['Сохранённая',220],['Текущая',220]],[
+      ['Название','Рабочая','Рабочая'],['Описание','Рабочие сервисы','Сервисы и проекты']
+    ],{selected:-1});
+    button(history,'Восстановить метаданные БД',16,662,280);
+    const operation=sample(compatibility,'Надёжное сохранение / миграция',672,734,624,700);
     progress(operation,'Сохранение результата…',16,22,592,0.65);
     button(operation,'Сохранение…',352,146,256,'disabled');
-    notice(compatibility,'migration failure','Не удалось записать обновлённую БД.\nИсходная исправная копия сохранена.',24,1020,616,{tone:'danger',action:'Повторить',h:100});
-    caption(compatibility,'Рабочая копия надёжно сохранена во внутреннем хранилище.',672,1020,624);
+    rule(operation,16,212,592);
+    heading(operation,'Перед восстановлением или очисткой истории',16,244,592);
+    caption(operation,'Текущая форма автоматически сохраняется в БД\nили как зашифрованный локальный черновик.\nДиалог «Сохранить / Не сохранять / Остаться» не открывается.',16,288,592,'muted',84);
+    notice(operation,'history draft preflight failure','Оба способа сохранения завершились ошибкой.\nФорма остаётся открытой; действие с историей не начато.',16,414,592,{tone:'danger',h:100});
+    caption(operation,'Сравнение не прерывает черновик. Окончательная очистка\nпо-прежнему требует отдельного подтверждения.',16,558,592,'muted',64);
+    notice(compatibility,'migration failure','Не удалось записать обновлённую БД.\nИсходная исправная копия сохранена.',24,1530,616,{tone:'danger',action:'Повторить',h:100});
+    caption(compatibility,'Рабочая копия надёжно сохранена во внутреннем хранилище.',672,1530,624);
     const empty=art('macOS / empty').children.find(n=>n.name==='Table / entries');
     caption(empty,'Добавьте группу, затем создайте запись.',16,148,empty.width-32);
     const fresh=art('macOS / new-entry').findAll(n=>n.name==='Entry row / GitHub')[0];
@@ -968,14 +1023,14 @@ function buildDesktopV1() {
       ['01 · Начало работы','Приветствие → создать / открыть\n→ разблокировать → пустая БД\n→ первая группа → новая запись','welcome · create · unlock\nempty · group · new-entry'],
       ['02 · Повседневная работа','Группа → запись → вкладки\n→ правки → Сохранить\n→ новая сохранённая версия','main · edit · Вкладки записи\nMenus / objects'],
       ['03 · Навигация и поиск','Селектор БД → область поиска\n→ результат в другой БД\n→ к исходным результатам','search · Menus / navigation\nsettings-locked'],
-      ['04 · История и корзина','История → сравнение → восстановить\nУдаление → корзина → восстановить\nНазначение → активная группа','history-compare · trash\nrestore-destination'],
+      ['04 · История и корзина','История записи / группы / БД\n→ сравнение → восстановить\nКорзина → активное назначение','history-compare · trash\nStates / compatibility · restore-destination'],
       ['05 · Вложения и оформление','Правки → атрибут / вложение\n→ иконка / цвет → Сохранить\nЛимит → очистка / настройки','attribute · icon-picker · color-picker\nStates / entry'],
       ['06 · Генерация','Поле пароля → генератор\n→ пароль / фраза → настройки\n→ использовать в черновике','generator · passphrase\ngenerator-exclusions'],
       ['07 · Получение БД','Поделиться → код / QR\n→ получатель → разрешить\n→ внутренняя копия → вход','invite · receive · scan-qr\nStates / exchange · unlock'],
       ['08 · Управление доступом','Устройства → передать / отозвать\nНовый пароль → новая защита\nПотеря управляющего → новый набор','transfer-control · accept-control\nrevoke · recover-control'],
       ['09 · Получение и применение','Ожидание → соединение → получение\n→ надёжное сохранение → вход\n→ применение / отложенные правки','devices · States / exchange\npending · alternatives'],
       ['10 · Автоматическое объединение','Конкурентные правки → выбранное значение\nИстория → исходные альтернативы\nНедостоверный источник → изоляция','alternatives · pending\nStates / alternatives'],
-      ['11 · Черновики и хранение','Незавершённый ввод → локальный черновик\nОткрыть объект → продолжить автоматически\nВнешний файл → внутренняя копия','drafts · create · receive\nStates / session'],
+      ['11 · Черновики и хранение','Ввод → локальный черновик → продолжить\nВнешний файл → рабочая копия\nМеню БД → перенос → новое место','drafts · create · receive\nmove-database · States / session'],
       ['12 · Совместимость и защита','Открытие → чтение / обновить\nУправляющий → автоматическая миграция\nРасхождение → восстановить управление','States / compatibility\nsettings-database · recover-control']
     ];
     flows.forEach(([title,steps,refs],i)=>{
@@ -987,7 +1042,7 @@ function buildDesktopV1() {
       caption(n,refs,16,214,376,'muted',56);
     });
     heading(p,'Общие правила перехода',24,1482,1272);
-    caption(p,'Ввод → кнопка Сохранить → надёжная запись. При уходе: Сохранить / Не сохранять / Остаться.\nНесколько зашифрованных черновиков; ввод продолжается при открытии объекта. Блокировка выполняется сразу.\nОшибка сохранения оставляет форму открытой. Создание и получение используют внутреннее хранилище.',24,1532,1272,'muted',96);
+    caption(p,'Ввод → кнопка Сохранить → надёжная запись. При уходе: Сохранить / Не сохранять / Остаться.\nНесколько зашифрованных черновиков; ввод продолжается при открытии объекта. Блокировка выполняется сразу.\nПеред восстановлением / очисткой истории форма сохраняется в БД или локальный черновик без диалога выбора.\nОшибка обоих путей оставляет форму открытой. Создание и получение используют внутреннее хранилище.',24,1532,1272,'muted',112);
     caption(p,'Полная матрица требований и состояний: wireframes/COVERAGE.md',24,1676,1272,'muted',36);
     replace('Taypeer / обзор',()=>{
       const n=board('00 · Начать здесь','Taypeer / обзор',1320,950);

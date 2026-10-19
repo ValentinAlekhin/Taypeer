@@ -38,6 +38,7 @@ pnpm arch:build
 | `windowsStorage` | Библиотека хранения Windows без desktop UI и worker IPC | [deployment.c4](../architecture/deployment.c4) |
 | `save`, `lock`, `receive`, `unlockApply`, `demoEdit` | Продуктовые сценарии и отдельное подтверждение в памяти demo | [flows.c4](../architecture/flows.c4) |
 | `desktopSession`, `fileSave`, `lifecycle`, `androidSecretAccess` | Локальный файл, процесс БД, подтверждение корзины/очистки и локального доступа к секрету | [flows.c4](../architecture/flows.c4) |
+| `workingCopyMove` | Планируемый перенос рабочего назначения на desktop/Android через существующий host; credentials и черновики остаются в профиле | [flows.c4](../architecture/flows.c4), [контракт](runtime.md#профиль-и-процесс-бд) |
 | `admission`, `trustChange`, `migrate`, `recover` | Допуск, ротация/отзыв, будущая автоматическая миграция и восстановление доверенного набора | [flows.c4](../architecture/flows.c4) |
 | `recoverTrust`, `androidRecoverTrust` | Защищённый proof, закрытие исходных писателей и принятие новой копии; Android gateway подключён | [flows.c4](../architecture/flows.c4) |
 | `androidTransferManagement` | Явное согласие двух OPEN-сессий, надёжный переход и отдельное применение роли | [flows.c4](../architecture/flows.c4) |

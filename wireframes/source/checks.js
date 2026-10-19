@@ -14,7 +14,7 @@ const expectedPages=['00 · Начать здесь','01 · Desktop','02 · Andr
 if(JSON.stringify(documentPages.map(p=>p.name))!==JSON.stringify(expectedPages))errors.push('document: expected four ordered platform pages');
 for(const page of documentPages)if(page.children.some(n=>!['FRAME','TEXT'].includes(n.type)))errors.push(page.name+': artboards must remain flat frames');
 const boards=documentPages.flatMap(p=>p.children.filter(n=>n.type==='FRAME'));
-if(boards.length!==172)errors.push('document: expected 172 artboards');
+if(boards.length!==175)errors.push('document: expected 175 artboards');
 if(new Set(boards.map(n=>n.name)).size!==boards.length)errors.push('document: duplicate artboard names');
 for(const b of boards) {
  const expected=b.name==='Taypeer / обзор'?expectedPages[0]:
@@ -90,11 +90,19 @@ if(board('macOS / main').findAll(n=>n.name.startsWith('Icon button / Копир�
 const required = ['macOS / trash','macOS / pending','macOS / history-compare','macOS / receive',
  'macOS / settings-database','macOS / settings-locked','macOS / new-entry',
  'macOS / drafts','macOS / alternatives',
- 'Dialog / transfer-control','Dialog / accept-control','Dialog / recover-control',
+ 'Dialog / transfer-control','Dialog / accept-control','Dialog / recover-control','Dialog / move-database',
  'States / session','States / exchange','States / alternatives','States / compatibility',
  'QA / minimum-1100-720','QA / light-main','QA / light-create','Flow / macOS-v1'];
 for(const name of required)if(!board(name))errors.push('v1: missing '+name);
 const hasText=(b,value)=>b.findAll(n=>n.type==='TEXT'&&n.characters.includes(value)).length>0;
+if(!hasText(board('Tabs / Свойства'),'Доступ'))errors.push('entry properties: local secret access missing');
+for(const name of ['Tabs / Дополнительно','System / components'])if(!hasText(board(name),'2,4 / 100 МиБ')||!hasText(board(name),'20 КиБ'))errors.push(name+': attachment size or quota missing');
+if(!hasText(board('Dialog / group'),'Родитель'))errors.push('group form: parent missing');
+if(!hasText(board('Menus / objects'),'История группы'))errors.push('group history: menu route missing');
+if(hasText(board('macOS / receive'),'Мастер-пароль')||!hasText(board('macOS / receive'),'Сканировать QR'))errors.push('receive: invitation and unlock must remain separate with a QR route');
+if(hasText(board('macOS / unlock'),'~/Documents/'))errors.push('unlock: external source shown as working copy');
+if(figma.root.findAll(n=>n.type==='TEXT'&&/Код проверки|742 618|Не в сети|Пир не в сети/.test(n.characters)).length)errors.push('devices: invented verification or presence state');
+for(const name of ['Flow / macOS-v1','Android flow / v1'])if(!hasText(board(name),'без диалога выбора')||!hasText(board(name),'Ошибка обоих путей'))errors.push(name+': history draft preservation rule missing');
 for(const name of ['Dialog / revoke','Dialog / change-password']) {
  const b=board(name);
  if(!hasText(b,'Новый пароль')||!hasText(b,'Повтор пароля'))errors.push(name+': new password and confirmation required');
@@ -133,6 +141,14 @@ if(minimum.width!==1100||minimum.height!==720)errors.push('minimum window: wrong
 const android=boards.filter(n=>n.name.startsWith('Android'));
 const androidRequired=['entries','drawer','drawer-scrolled','empty','search-current','search-all','search-empty','entry','edit','new-entry','advanced','advanced-edit','appearance','appearance-edit','properties','history','history-version','history-compare','trash','devices','receive','receiving','alternatives','drafts','pending','pending-source','settings','settings-database','welcome','unlock'];
 for(const name of androidRequired)if(!board('Android / '+name))errors.push('android: missing '+name);
+for(const name of ['Android form / move-group','Android form / move-database'])if(!board(name))errors.push('android: missing '+name);
+const newEntry=board('Android / new-entry');
+for(const label of ['Название','Логин','Пароль','URL','Теги','Заметки']) {
+ const value=newEntry.findAll(n=>n.name==='Value / '+label)[0];
+ if(!value||value.characters!=='')errors.push('android new entry: nonempty initial '+label);
+}
+if(!hasText(board('Android form / move-group'),'Родитель')||!hasText(board('Android form / move-group'),'Положение'))errors.push('android group move: destination or sibling position missing');
+if(!hasText(board('Android / database-switcher'),'Перенести рабочий файл'))errors.push('android files: relocation route missing');
 function ancestor(n,root){while(n){if(n.id===root.id)return true;n=n.parent;}return false;}
 function visibleRect(n,b) {
  const p=pos(n,b);let r={x:p.x,y:p.y,right:p.x+n.width,bottom:p.y+n.height};

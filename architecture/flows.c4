@@ -1,6 +1,26 @@
 // Steps show architectural interactions, not exhaustive state machines or wire protocols.
 // Contract views do not establish native or security acceptance.
 views 'Сценарии' {
+  dynamic view workingCopyMove {
+    title 'Явный перенос рабочего файла — Desktop и Android'
+    description 'Планируемый контракт spec.md и docs/runtime.md. Создание, получение и импорт по умолчанию используют внутренний путь; перенос меняет зарегистрированное рабочее назначение. Это не экспорт копии и не подтверждение реализации.'
+    opt 'Desktop: macOS или Linux' {
+      taypeer.desktop -> taypeer.host 'Подтвердить перенос выбранной БД в назначение системного диалога'
+    }
+    opt 'Android' {
+      taypeer.android -> taypeer.androidPlatform 'Явно выбрать новое рабочее назначение системным picker'
+      taypeer.androidPlatform -> taypeer.ffi 'Передать файловую capability выбранного назначения'
+      taypeer.ffi -> taypeer.host 'Подтвердить перенос той же зарегистрированной рабочей копии'
+    }
+    taypeer.host -> taypeer.coordinator 'Сериализовать перенос с записью и приёмом; проверить поколение'
+    taypeer.host -> taypeer.storage 'Надёжно записать и проверить зашифрованную рабочую копию'
+    taypeer.storage -> files 'Проверить доступ и сохранность выбранного рабочего назначения'
+    taypeer.host -> taypeer.local 'Надёжно обновить каталог и квитанцию; credentials и черновики остаются в профиле'
+    taypeer.host -> taypeer.vault 'Сделать новое назначение рабочим только после подтверждения'
+    taypeer.desktop <- taypeer.host 'Подтверждённое назначение либо прежняя активная копия при отказе'
+    taypeer.ffi <- taypeer.host 'Тот же результат; отмена не меняет зарегистрированную копию'
+    taypeer.android <- taypeer.ffi 'Показать новое место только после надёжного завершения'
+  }
   dynamic view androidGroupFavicons {
     title 'Явная групповая загрузка favicon на Android'
     description 'Контракт docs/runtime.md: Rust фиксирует строки и фильтры одной живой попытки; host выполняет HTTP вне worker mutex. У каждого результата отдельный durable receipt; lock отзывает оставшиеся действия, не откатывая подтверждённых соседей.'

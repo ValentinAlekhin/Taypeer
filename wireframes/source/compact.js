@@ -176,15 +176,17 @@ function attributesBody(p,top,edit=false){
  text(p,'Вложения',24,attachment+16,360,16,'fg',500);
  if(edit)ib(p,'file-plus-2',558,attachment+10).name='Icon button / Добавить вложение…';
  const y=attachment+52,n=box(p,'Attachment row / recovery-codes.txt',0,y,w,UI.row,'bg');
- icon(n,'file',24,14);text(n,'recovery-codes.txt',48,12,edit?390:502,13);
+ icon(n,'file',24,14);text(n,'recovery-codes.txt',48,12,366,13);
+ text(n,'20 КиБ',430,12,80,12,'muted').textAlignHorizontal='RIGHT';
  if(edit){
-  text(n,'20 KiB',446,12,64,12,'muted').textAlignHorizontal='RIGHT';
   ib(n,'pencil',518,6).name='Icon button / Переименовать вложение';
   ib(n,'x',558,6).name='Icon button / Удалить вложение';
-  const hint=box(p,'Attachments hint',0,y+UI.row,w,64,'bg');
-  text(hint,'Вложения сохраняются вместе с записью.',24,24,w-48,12,'muted');
  }else ib(n,'download',558,6).name='Icon button / Скачать вложение';
  rule(n,0,UI.row-1,w);
+ const usage=box(p,'Attachments / quota',0,y+UI.row,w,edit?120:92,'bg');
+ if(edit)text(usage,'Вложения сохраняются вместе с записью.',24,12,w-48,12,'muted');
+ text(usage,'Вложения: 2,4 / 100 МиБ · до 10 МиБ на файл',24,edit?40:16,w-48,12,'muted');
+ text(usage,'История и корзина учитываются в квоте.\nНепринятые источники и локальные черновики — отдельно.',24,edit?68:44,w-48,12,'muted',400,36);
 }
 // Native Kit ColorPicker trigger: Medium color square, value label, external reset.
 function colorPickerTrigger(p,label,value,x,y){
@@ -215,12 +217,13 @@ function appearanceBody(p,top,edit=false){
 const attributes=tabSlice('Дополнительно',true);attributesBody(attributes,83,true);
 const appearance=tabSlice('Вид',true);appearanceBody(appearance,83,true);
 const properties=tabSlice('Свойства');
-[['Создание','2026-08-12 10:40:00.000'],['Изменение','2026-09-07 09:12:00.000'],['ID','e2194a38-679e-49f0-8fc2-a087bc8a9124']].forEach(([a,b],i)=>{
+[['Создание','2026-08-12 10:40:00.000'],['Изменение','2026-09-07 09:12:00.000'],['Доступ','2026-09-07 09:15:00.000'],['ID','e2194a38-679e-49f0-8fc2-a087bc8a9124']].forEach(([a,b],i)=>{
  const y=83+i*UI.row;box(properties,'Read-only property / '+a,0,y,614,UI.row,i%2?'panel':'bg');text(properties,a,24,y+12,144,13,'muted');text(properties,b,184,y+12,354,13);const copy=ib(properties,'copy',558,y+6);copy.name='Icon button / Копировать '+a;copy.visible=false;rule(properties,0,y+UI.row-1,614);
 });
+text(properties,'Доступ — последнее раскрытие или копирование секрета\nна этом устройстве. Не синхронизируется.',24,281,566,12,'muted',400,40);
 const history=tabSlice('История');text(history,'История',24,101,300,14,'fg',500);ib(history,'ellipsis',558,95).name='DropdownMenu / История / Очистить историю…';
-['Сохранено','Название'].forEach((s,i)=>text(history,s,[24,248][i],149,[208,342][i],12,'muted'));rule(history,0,176,614);
-[['2026-09-06 18:32:00.000','GitHub'],['2026-09-02 10:14:00.000','GitHub'],['2026-08-12 10:40:00.000','GitHub']].forEach(([date,title],i)=>{const y=177+i*UI.row;box(history,'History version / '+date,0,y,614,UI.row,i===0?'selected':i%2?'panel':'bg');text(history,date,24,y+12,208,13,'muted');text(history,title,248,y+12,342,13,'muted');rule(history,0,y+UI.row-1,614);});
+['Сохранено','Название','Автор'].forEach((s,i)=>text(history,s,[24,248,454][i],149,[208,182,136][i],12,'muted'));rule(history,0,176,614);
+[['2026-09-06 18:32:00.000','GitHub','8d31…'],['2026-09-02 10:14:00.000','GitHub','c29a…'],['2026-08-12 10:40:00.000','GitHub','—']].forEach(([date,title,author],i)=>{const y=177+i*UI.row;box(history,'History version / '+date,0,y,614,UI.row,i===0?'selected':i%2?'panel':'bg');text(history,date,24,y+12,208,13,'muted');text(history,title,248,y+12,182,13,'muted');text(history,author,454,y+12,136,13,'muted').name='History author / '+author;rule(history,0,y+UI.row-1,614);});
 button(history,'Просмотр',24,325,85);button(history,'Сравнить',117,325,96);button(history,'Восстановить',221,325,126);
 // Design-system page: assets, field variants and compact read-only tab examples.
 figma.currentPage=library;const kit=board('04 · Компоненты','System / components',1320,1536);text(kit,'Taypeer / GPUI',24,24,1000,24,'fg',500);text(kit,'Нейтральная тёмная тема · Lucide · medium / compact',24,64,1000,14,'muted');
@@ -265,7 +268,7 @@ function consolidatePlatformPages() {
    'Dialog / accept-control','Dialog / recover-control','Dialog / revoke','States / exchange']],
   [desktop,'07 · Настройки и защита',[
    'macOS / settings','macOS / settings-database','macOS / settings-locked','Dialog / change-password',
-   'Dialog / protection','States / preferences','States / compatibility']],
+   'Dialog / protection','Dialog / move-database','States / preferences','States / compatibility']],
   [desktop,'08 · Черновики и отложенные правки',[
    'macOS / drafts','macOS / pending','Dialog / extract-pending','Dialog / delete-pending']],
   [desktop,'09 · Размеры и текст',[
@@ -280,7 +283,7 @@ function consolidatePlatformPages() {
    'Android / search-current','Android / search-all','Android / search-empty','Android / database-switcher','Android / sort','Android / search-scope']],
   [android,'03 · Записи и группы',[
    'Android / entry','Android / edit','Android / new-entry','Android form / group','Android form / destination',
-   'Android form / move','Android form / unsaved','Android / entry-menu','Android / group-menu']],
+   'Android form / move','Android form / move-group','Android form / unsaved','Android / entry-menu','Android / group-menu']],
   [android,'04 · Поля, атрибуты и вложения',[
    'Android / advanced','Android / advanced-edit','Android / properties','Android form / attribute','Android form / attachment',
    'Android form / full-value','Android / attachment-menu','Android / attribute-menu','Android / expiry','Android states / entry']],
@@ -298,7 +301,7 @@ function consolidatePlatformPages() {
    'Android / device-menu','Android states / exchange']],
   [android,'09 · Настройки и защита',[
    'Android / settings','Android / settings-locked','Android / settings-database','Android form / protection','Android form / limits',
-   'Android form / change-password','Android form / database-info','Android form / relay','Android / theme','Android states / compatibility']],
+   'Android form / change-password','Android form / database-info','Android form / relay','Android form / move-database','Android / theme','Android states / compatibility']],
   [android,'10 · Черновики и отложенные правки',[
    'Android / drafts','Android / pending','Android / pending-source','Android form / extract-pending','Android / delete-source']],
   [android,'11 · Размеры и клавиатура',[
