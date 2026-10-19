@@ -103,6 +103,14 @@ struct Design {
     ancestors: Vec<String>,
     #[serde(default)]
     anchors: std::collections::BTreeMap<String, String>,
+    #[serde(default, rename = "export_scope")]
+    _export_scope: Option<ExportScope>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum ExportScope {
+    Ancestor,
 }
 
 struct Options {

@@ -114,6 +114,30 @@ def resolve_designs(fig, cases):
         }
         const paint_outsets = {left:origin.x-bounds.left,top:origin.y-bounds.top,
           right:bounds.right-origin.x-n.width,bottom:bounds.bottom-origin.y-n.height};
+        // Some saved panels paint their glyph as a sibling of the surface.
+        // Export the declared ancestor and crop the exact, unchanged node bounds.
+        if (c.design.export_scope) {
+          if (c.design.export_scope !== 'ancestor')
+            throw new Error(c.id+': unknown panel export scope');
+          const paints = scope.fills.filter(f=>f.visible!==false);
+          if ((scope.rotation??0)!==0 || (scope.effects??[]).length
+              || Object.values(paint_outsets).some(value=>value!==0)
+              || paints.length!==1 || paints[0].type!=='SOLID'
+              || (paints[0].opacity??1)!==1 || (paints[0].color.a??1)!==1)
+            throw new Error(c.id+': ancestor export needs opaque axis-aligned bounds without effects');
+          const scopeOutset = Math.max(0,...(scope.strokes??[])
+            .filter(s=>s.visible!==false).map(s=>{
+              const align=s.align??scope.strokeAlign, weight=s.weight??scope.strokeWeight;
+              return align==='OUTSIDE'?weight:align==='CENTER'?weight/2:0;
+            }));
+          if (!Number.isFinite(scopeOutset)) throw new Error(c.id+': invalid ancestor stroke');
+          const background = ['r','g','b'].map(k=>Math.round(paints[0].color[k]*255));
+          const region = rect(n,scope.absoluteBoundingBox);
+          return {case_id:c.id,id:scope.id,page:pages[0].name,name:n.name,
+            width:n.width,height:n.height,outset:0,background,anchors,
+            export_width:scope.width+scopeOutset*2,export_height:scope.height+scopeOutset*2,
+            region:{...region,x:region.x+scopeOutset,y:region.y+scopeOutset}};
+        }
         return {case_id:c.id,id:n.id,page:pages[0].name,name:n.name,width:n.width,height:n.height,background,outset:0,paint_outsets,anchors};
       }
       const texts = n.findAll(t => t.type === 'TEXT').map(t => t.characters);
