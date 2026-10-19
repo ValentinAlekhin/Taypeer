@@ -2,14 +2,32 @@
 use super::*;
 use crate::backend::{Connection, Ticket};
 use gpui_kit::component::{
+    Size,
     button::*,
     input::{InputEvent, InputState, Textarea, TextareaState},
+    select::{Select, SelectEvent, SelectItem, SelectState},
     *,
 };
 use gpui_kit::prelude::FluentBuilder;
 use taypeer_core::{DatabaseMetadataPatch, FieldUpdate, GroupMetadataPatch, OperationId};
 use taypeer_runtime::Command;
 use taypeer_services::{DraftIdentity, DraftSaveOutcome, DraftTarget, MetadataDraftView};
+
+#[derive(Clone)]
+struct ParentChoice {
+    group: Option<GroupId>,
+    label: SharedString,
+}
+impl SelectItem for ParentChoice {
+    type Value = Option<GroupId>;
+    fn title(&self) -> SharedString {
+        self.label.clone()
+    }
+    fn value(&self) -> &Self::Value {
+        &self.group
+    }
+}
+type ParentSelect = SelectState<Vec<ParentChoice>>;
 
 struct Attempt {
     identity: Option<DraftIdentity>,
@@ -23,7 +41,10 @@ pub(in crate::ui) struct MetadataForm {
     identity: DraftIdentity,
     name: Entity<InputState>,
     description: Entity<TextareaState>,
+    parent: Option<Entity<ParentSelect>>,
     icon: Option<taypeer_core::IconRef>,
+    icon_import: Option<super::metadata_icon::IconImport>,
+    save_after_icon: bool,
     input: u64,
     durable: Option<u64>,
     patches: Vec<Ticket<DraftIdentity>>,
@@ -49,26 +70,75 @@ impl MetadataForm {
             state.set_value(view.description.as_deref().unwrap_or_default(), window, cx);
             state
         });
-        let subscriptions = vec![
+        let parent = (!matches!(view.identity.target, DraftTarget::Database)).then(|| {
+            let mut choices = vec![ParentChoice {
+                group: None,
+                label: tr("ui.top_level"),
+            }];
+            choices.extend(
+                view.parent_candidates
+                    .into_iter()
+                    .map(|candidate| ParentChoice {
+                        group: Some(candidate.id),
+                        label: candidate.name.into(),
+                    }),
+            );
+            let selected = choices
+                .iter()
+                .position(|choice| choice.group == view.parent)
+                .map(IndexPath::new);
+            cx.new(|cx| SelectState::new(choices, selected, window, cx))
+        });
+        let mut subscriptions = vec![
             cx.subscribe(&name, |this, input, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
-                    this.patch(Some(input.read(cx).value().to_string()), None, None);
+                    this.patch(
+                        Some(input.read(cx).value().to_string()),
+                        None,
+                        None,
+                        FieldUpdate::Keep,
+                    );
                     cx.notify();
                 }
             }),
             cx.subscribe(&description, |this, input, event: &InputEvent, cx| {
                 if matches!(event, InputEvent::Change) {
-                    this.patch(None, Some(input.read(cx).value().to_string()), None);
+                    this.patch(
+                        None,
+                        Some(input.read(cx).value().to_string()),
+                        None,
+                        FieldUpdate::Keep,
+                    );
                     cx.notify();
                 }
             }),
         ];
+        if let Some(parent) = &parent {
+            subscriptions.push(cx.subscribe_in(
+                parent,
+                window,
+                |this, _, event: &SelectEvent<Vec<ParentChoice>>, _, cx| {
+                    if let SelectEvent::Confirm(Some(parent)) = event {
+                        this.patch(
+                            None,
+                            None,
+                            None,
+                            parent.clone().map_or(FieldUpdate::Clear, FieldUpdate::Set),
+                        );
+                        cx.notify();
+                    }
+                },
+            ));
+        }
         Self {
             connection,
             identity: view.identity,
             name,
             description,
+            parent,
             icon: view.icon,
+            icon_import: None,
+            save_after_icon: false,
             input: 0,
             durable: (!view.dirty).then_some(0),
             patches: Vec::new(),
@@ -87,19 +157,12 @@ impl MetadataForm {
         name: Option<String>,
         description: Option<String>,
         icon: Option<taypeer_core::IconRef>,
+        parent: FieldUpdate<GroupId>,
     ) {
         if !self.connection.control.is_open() {
             return;
         }
-        self.input += 1;
-        self.error = None;
-        if self
-            .attempt
-            .as_ref()
-            .is_some_and(|attempt| attempt.ticket.is_none())
-        {
-            self.attempt = None;
-        }
+        self.input_changed();
         let name = name.map_or(FieldUpdate::Keep, FieldUpdate::Set);
         let description = description.map_or(FieldUpdate::Keep, FieldUpdate::Set);
         let command = if matches!(self.identity.target, DraftTarget::Database) {
@@ -114,14 +177,62 @@ impl MetadataForm {
                     name,
                     description,
                     icon: icon.map_or(FieldUpdate::Keep, FieldUpdate::Set),
-                    parent: FieldUpdate::Keep,
+                    parent,
                 },
             }
         };
         self.patches.push(self.connection.command(command));
     }
+    fn input_changed(&mut self) {
+        self.input += 1;
+        self.error = None;
+        if self
+            .attempt
+            .as_ref()
+            .is_some_and(|attempt| attempt.ticket.is_none())
+        {
+            self.attempt = None;
+        }
+    }
+    pub(super) fn icon_error(&mut self, error: FormError, cx: &mut Context<Self>) {
+        self.error = Some(error);
+        cx.notify();
+    }
+    pub(super) fn can_import_icon(&self) -> bool {
+        self.connection.control.is_open()
+            && self.icon_import.is_none()
+            && !matches!(self.identity.target, DraftTarget::Database)
+    }
+    pub(super) fn import_icon(
+        &mut self,
+        source: taypeer_services::IconInput,
+        operation: OperationId,
+        done: Option<Done>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.can_import_icon() {
+            if let Some(done) = done {
+                done(Err(FormError::Canceled), window, cx);
+            }
+            return;
+        }
+        self.input_changed();
+        self.icon_import = Some(super::metadata_icon::IconImport::new(
+            &self.connection,
+            self.identity.draft.clone(),
+            source,
+            operation,
+            done,
+        ));
+        cx.notify();
+    }
     pub fn request_save(&mut self, cx: &App) {
         if self.saving() || !self.connection.control.is_open() {
+            return;
+        }
+        if self.icon_import.is_some() {
+            self.save_after_icon = true;
             return;
         }
         if let Err(error) = require_name(self.name.read(cx).value().as_str()) {
@@ -193,13 +304,15 @@ impl MetadataForm {
         !self.settled() || self.saving()
     }
     pub fn saving(&self) -> bool {
-        self.attempt
-            .as_ref()
-            .is_some_and(|attempt| attempt.ticket.is_some())
+        self.save_after_icon
+            || self
+                .attempt
+                .as_ref()
+                .is_some_and(|attempt| attempt.ticket.is_some())
     }
     #[cfg(feature = "ui-test-support")]
     pub fn pending(&self) -> bool {
-        !self.patches.is_empty() || self.saving()
+        !self.patches.is_empty() || self.saving() || self.icon_import.is_some()
     }
     pub fn take_confirmed(&mut self) -> bool {
         std::mem::take(&mut self.confirmed)
@@ -207,7 +320,7 @@ impl MetadataForm {
     pub fn take_failed(&mut self) -> bool {
         std::mem::take(&mut self.failed)
     }
-    pub fn poll(&mut self) -> bool {
+    pub fn poll(&mut self, window: &mut Window, cx: &mut App) -> bool {
         let mut changed = false;
         self.patches.retain(|ticket| {
             let Some(result) = ticket.try_take() else {
@@ -224,6 +337,45 @@ impl MetadataForm {
             }
             false
         });
+        if let Some(result) = self
+            .icon_import
+            .as_mut()
+            .and_then(|import| import.poll(&self.connection, &self.identity.draft))
+        {
+            changed = true;
+            let import = self
+                .icon_import
+                .take()
+                .expect("completed icon import exists");
+            let result = result.and_then(|(view, preview)| {
+                if view.identity.draft != self.identity.draft
+                    || preview.as_ref().is_some_and(|preview| {
+                        view.icon.as_ref().and_then(taypeer_core::IconRef::blob)
+                            != Some(&preview.blob)
+                    })
+                {
+                    return Err(taypeer_runtime::RuntimeError::Protocol);
+                }
+                if view.identity.revision >= self.identity.revision {
+                    self.identity = view.identity;
+                }
+                self.icon = view.icon;
+                if let Some(preview) = preview {
+                    crate::ui::images::Images::install(&self.connection.database, preview, cx);
+                }
+                Ok(())
+            });
+            if let Err(error) = result {
+                self.error = Some(FormError::Runtime(error));
+                self.failed = true;
+                self.closing = false;
+                self.save_after_icon = false;
+            }
+            import.finish(result.map_err(FormError::Runtime), window, cx);
+            if std::mem::take(&mut self.save_after_icon) {
+                self.request_save(cx);
+            }
+        }
         if let Some(result) = self
             .attempt
             .as_ref()
@@ -297,30 +449,58 @@ impl Render for MetadataForm {
         let invalid_name =
             self.input > 0 && require_name(self.name.read(cx).value().as_str()).is_err();
         let icon = self.icon.clone().map(|selected| {
+            let preview = selected
+                .blob()
+                .and_then(|blob| crate::ui::images::Images::get(blob, cx));
             let selected = crate::ui_state::icon_name(&selected);
-            icon_choice(default_button("group-icon"), &selected)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    let form = cx.entity().downgrade();
-                    taypeer_ui::icons::choose(
-                        this.icon
-                            .as_ref()
-                            .map(crate::ui_state::icon_name)
-                            .unwrap_or_default(),
-                        move |name, cx| {
-                            if let Ok(key) = taypeer_core::LucideKey::try_from(name.to_owned()) {
-                                let _ = form.update(cx, |form, cx| {
-                                    let icon = taypeer_core::IconRef::Lucide(key);
-                                    form.icon = Some(icon.clone());
-                                    form.patch(None, None, Some(icon));
-                                    cx.notify();
-                                });
-                            }
-                        },
-                        window,
-                        cx,
-                    );
-                }))
-                .into_any_element()
+            let busy = self.icon_import.is_some();
+            let choose = icon_choice(
+                default_button("group-icon").disabled(busy),
+                &selected,
+                preview,
+            )
+            .on_click(cx.listener(|this, _, window, cx| {
+                let form = cx.entity().downgrade();
+                taypeer_ui::icons::choose(
+                    this.icon
+                        .as_ref()
+                        .map(crate::ui_state::icon_name)
+                        .unwrap_or_default(),
+                    move |name, cx| {
+                        if let Ok(key) = taypeer_core::LucideKey::try_from(name.to_owned()) {
+                            let _ = form.update(cx, |form, cx| {
+                                if !form.connection.control.is_open() {
+                                    return;
+                                }
+                                let icon = taypeer_core::IconRef::Lucide(key);
+                                form.icon = Some(icon.clone());
+                                form.patch(None, None, Some(icon), FieldUpdate::Keep);
+                                cx.notify();
+                            });
+                        }
+                    },
+                    window,
+                    cx,
+                );
+            }));
+            icon_controls(
+                choose,
+                icon_button("group-image-file", "image", "ui.image_file")
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        if this.can_import_icon() {
+                            super::metadata_icon::file(cx.entity().downgrade(), window, cx);
+                        }
+                    })),
+                default_button("group-image-url")
+                    .label(tr("ui.load_image_url"))
+                    .disabled(busy)
+                    .on_click(cx.listener(|this, _, window, cx| {
+                        if this.can_import_icon() {
+                            super::metadata_icon::url(cx.entity().downgrade(), window, cx);
+                        }
+                    })),
+            )
         });
         v_flex()
             .key_context("TaypeerMetadata")
@@ -340,51 +520,87 @@ impl Render for MetadataForm {
             .child(metadata_fields(
                 &self.name,
                 &self.description,
+                self.parent.as_ref(),
                 invalid_name,
                 icon,
                 cx,
             ))
             .when_some(self.error, |el, error| {
-                el.child(div().text_color(cx.theme().danger).child(tr(error.key())))
+                el.child(
+                    div()
+                        .id("metadata-error")
+                        .test_support()
+                        .aria_label(tr(error.key()))
+                        .text_color(cx.theme().danger)
+                        .child(tr(error.key())),
+                )
             })
     }
 }
 fn metadata_fields(
     name: &Entity<InputState>,
     description: &Entity<TextareaState>,
+    parent: Option<&Entity<ParentSelect>>,
     invalid_name: bool,
     icon: Option<AnyElement>,
     cx: &App,
 ) -> AnyElement {
     v_flex()
-        .child(taypeer_ui::forms::form_row(
-            "name",
-            Some(name.focus_handle(cx)),
-            v_flex()
-                .gap_1()
-                .child(field(name, "name").when(invalid_name, |input| {
-                    input.border_1().border_color(cx.theme().danger)
-                }))
-                .when(invalid_name, |el| {
-                    el.child(
-                        div()
-                            .id("metadata-name-error")
-                            .test_support()
-                            .aria_label(tr("ui.required_name"))
-                            .text_xs()
-                            .text_color(cx.theme().danger)
-                            .child(tr("ui.required_name")),
-                    )
-                }),
-            cx,
-        ))
+        .child(
+            taypeer_ui::forms::form_row(
+                "name",
+                Some(name.focus_handle(cx)),
+                v_flex()
+                    .gap_1()
+                    .child(field(name, "name").when(invalid_name, |input| {
+                        input.border_1().border_color(cx.theme().danger)
+                    }))
+                    .when(invalid_name, |el| {
+                        el.child(
+                            div()
+                                .id("metadata-name-error")
+                                .test_support()
+                                .aria_label(tr("ui.required_name"))
+                                .text_xs()
+                                .text_color(cx.theme().danger)
+                                .child(tr("ui.required_name")),
+                        )
+                    }),
+                cx,
+            )
+            .when(parent.is_some(), |row| row.min_h(rems(3.))),
+        )
+        .when_some(parent, |el, parent| {
+            el.child(
+                taypeer_ui::forms::form_row(
+                    "ui.parent_group",
+                    Some(parent.focus_handle(cx)),
+                    Select::new(parent)
+                        .id("group-parent")
+                        .accessibility_label(tr("ui.parent_group"))
+                        .appearance(false)
+                        .with_size(Size::Medium)
+                        .w_full()
+                        .h(rems(2.))
+                        .px(rems(0.625))
+                        .border_0()
+                        .rounded(rems(0.25))
+                        .bg(cx.theme().title_bar)
+                        .text_size(rems(13. / 16.))
+                        .font_weight(FontWeight::NORMAL)
+                        .text_color(cx.theme().foreground),
+                    cx,
+                )
+                .min_h(rems(3.)),
+            )
+        })
         .child(taypeer_ui::forms::form_row(
             "ui.description",
             Some(description.focus_handle(cx)),
             div().id("field-ui.description").test_support().child(
                 Textarea::new(description)
                     .aria_label(tr("ui.description"))
-                    .h(rems(4.5))
+                    .h(rems(if parent.is_some() { 4. } else { 4.5 }))
                     .appearance(false)
                     .bordered(false)
                     .bg(cx.theme().title_bar)
@@ -398,15 +614,38 @@ fn metadata_fields(
             cx,
         ))
         .when_some(icon, |el, icon| {
-            el.child(taypeer_ui::forms::form_row("ui.icon", None, icon, cx))
+            el.child(
+                taypeer_ui::forms::form_row("ui.icon", None, icon, cx)
+                    .mt(rems(1.375))
+                    .min_h(rems(2.)),
+            )
+            .child(
+                div()
+                    .ml(rems(10.))
+                    .mt_4()
+                    .h(rems(3.5))
+                    .text_size(rems(13. / 16.))
+                    .line_height(rems(1.))
+                    .text_color(cx.theme().muted_foreground)
+                    .child(tr("ui.group_form_hint")),
+            )
         })
         .into_any_element()
 }
-fn icon_choice(button: Button, selected: &str) -> Button {
+fn icon_choice(button: Button, selected: &str, preview: Option<std::sync::Arc<Image>>) -> Button {
+    let button = match preview {
+        Some(preview) => button.child(
+            div()
+                .id("group-icon-image")
+                .test_support()
+                .aria_label(tr("ui.custom_image"))
+                .child(img(preview).size(rems(1.)).object_fit(ObjectFit::Contain)),
+        ),
+        None => button.icon(icon(selected)),
+    };
     button
         .w(rems(13.5))
         .px(rems(0.625))
-        .icon(icon(selected))
         .accessibility_label(tr("ui.choose_icon"))
         .child(
             div()
@@ -416,6 +655,21 @@ fn icon_choice(button: Button, selected: &str) -> Button {
                 .child(tr("ui.choose_icon")),
         )
 }
+fn icon_controls(choose: Button, file: Button, url: Button) -> AnyElement {
+    h_flex()
+        .gap_3()
+        .w_full()
+        .child(choose.flex_shrink_0())
+        .child(
+            h_flex()
+                .flex_1()
+                .min_w_0()
+                .gap_1()
+                .child(url.flex_1().min_w_0())
+                .child(file.w(rems(2.)).flex_shrink_0()),
+        )
+        .into_any_element()
+}
 
 #[cfg(feature = "component-rendering")]
 /// Retain the real group metadata controls with public text and inert icon selection.
@@ -423,14 +677,20 @@ pub fn metadata_preview(window: &mut Window, cx: &mut App) -> AnyView {
     struct Preview {
         name: Entity<InputState>,
         description: Entity<TextareaState>,
+        parent: Entity<ParentSelect>,
     }
     impl Render for Preview {
         fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
             v_flex().px_6().text_sm().child(metadata_fields(
                 &self.name,
                 &self.description,
+                Some(&self.parent),
                 false,
-                Some(icon_choice(default_button("group-icon"), "folder").into_any_element()),
+                Some(icon_controls(
+                    icon_choice(default_button("group-icon"), "folder", None),
+                    icon_button("group-image-file", "image", "ui.image_file"),
+                    default_button("group-image-url").label(tr("ui.load_image_url")),
+                )),
                 cx,
             ))
         }
@@ -441,7 +701,29 @@ pub fn metadata_preview(window: &mut Window, cx: &mut App) -> AnyView {
         description.set_value("Сервисы для работы", window, cx);
         description
     });
-    cx.new(|_| Preview { name, description }).into()
+    let parent = cx.new(|cx| {
+        SelectState::new(
+            vec![
+                ParentChoice {
+                    group: None,
+                    label: tr("ui.top_level"),
+                },
+                ParentChoice {
+                    group: Some(GroupId::new("PUBLIC-preview-parent")),
+                    label: "Работа".into(),
+                },
+            ],
+            Some(IndexPath::new(1)),
+            window,
+            cx,
+        )
+    });
+    cx.new(|_| Preview {
+        name,
+        description,
+        parent,
+    })
+    .into()
 }
 pub(in crate::ui) fn show(
     connection: Connection,

@@ -66,7 +66,7 @@ impl WorkspaceStore {
             return;
         };
         form.update(cx, |form, cx| {
-            if form.poll() {
+            if form.poll(window, cx) {
                 cx.notify();
             }
         });

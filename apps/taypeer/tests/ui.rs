@@ -1389,12 +1389,28 @@ mod desktop {
         include!("ui/receive_focus.rs");
     }
 
+    mod group_parent {
+        include!("ui/group_parent.rs");
+    }
+
+    mod group_icon {
+        include!("ui/group_icon.rs");
+    }
+
     pub fn run() {
         let filters: Vec<_> = std::env::args()
             .skip(1)
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "group_images_share_save_cancel_and_lock_lifetime",
+                group_icon::group_images_share_save_cancel_and_lock_lifetime,
+            ),
+            (
+                "group_parent_selection_saves_cancels_and_resumes_atomically",
+                group_parent::group_parent_selection_saves_cancels_and_resumes_atomically,
+            ),
             (
                 "receive_password_accepts_pointer_focus",
                 receive_focus::receive_password_accepts_pointer_focus,

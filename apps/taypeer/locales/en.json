@@ -344,5 +344,10 @@
   "ui.select_icon": "Choose",
   "gpui_component.Settings.search_placeholder": "Search settings",
   "ui.settings_appearance": "Appearance",
-  "ui.device_settings_description": "Settings for this device"
+  "ui.device_settings_description": "Settings for this device",
+  "ui.parent_group": "Parent",
+  "ui.top_level": "Top level",
+  "ui.custom_image": "Custom image",
+  "ui.group_form_hint": "Fields, parent, and icon are saved together.\nYou can choose the top level; the group's own subtree is unavailable.",
+  "ui.load_image_url": "Load from URL"
 }
