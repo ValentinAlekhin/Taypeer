@@ -1387,6 +1387,9 @@ mod desktop {
         use super::*;
         include!("ui/policy_details.rs");
     }
+    mod storage_usage {
+        include!("ui/storage_usage.rs");
+    }
     mod group_icon {
         include!("ui/group_icon.rs");
     }
@@ -1413,6 +1416,10 @@ mod desktop {
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "attachment_usage_is_projected_and_revoked_on_lock",
+                storage_usage::attachment_usage_is_projected_and_revoked_on_lock,
+            ),
             (
                 "receive_password_accepts_pointer_focus",
                 receive_focus::receive_password_accepts_pointer_focus,

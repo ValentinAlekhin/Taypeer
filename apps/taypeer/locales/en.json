@@ -208,6 +208,8 @@
   "ui.seconds": "Seconds",
   "ui.session_closed": "The session is closed. Unlock the database again.",
   "ui.total_attachment_limit": "Total attachments limit",
+  "ui.attachment_usage": "Attachments used",
+  "ui.attachment_quota_exceeded": "The attachment quota is exceeded. Existing files are preserved.\nNew additions require cleanup or a higher limit.",
   "ui.touch_id_unavailable": "Touch ID is not connected yet",
   "ui.trash_group_confirm": "Move this group and its contents to the trash?",
   "ui.metadata_conflict": "This description or name has conflicting changes. Editing is unavailable until they are resolved.",

@@ -34,6 +34,16 @@ impl DatabaseSettings {
             .as_ref()
             .and_then(|protection| protection.password_derivation_ms)
             .map_or_else(|| "—".into(), |ms| format!("{:.3}", ms as f64 / 1000.));
+        let attachment_usage = database.usage.as_ref().map_or_else(
+            || "—".into(),
+            |usage| {
+                format!(
+                    "{} / {}",
+                    file_size(usage.attachment_bytes),
+                    file_size(usage.attachment_limit)
+                )
+            },
+        );
         v_flex()
             .pt_4()
             .pb_4()
@@ -129,10 +139,37 @@ impl DatabaseSettings {
                 cx,
             ))
             .child(row(
+                "ui.attachment_usage",
+                div()
+                    .id("attachment-usage")
+                    .test_support()
+                    .aria_label(attachment_usage.clone())
+                    .child(attachment_usage),
+                cx,
+            ))
+            .child(row(
                 "ui.total_attachment_limit",
                 format!("{} MiB", policy.total_attachment_bytes() / (1024 * 1024)),
                 cx,
             ))
+            .when(
+                database
+                    .usage
+                    .as_ref()
+                    .is_some_and(|usage| usage.over_limit),
+                |el| {
+                    el.child(
+                        div()
+                            .id("attachment-quota-exceeded")
+                            .test_support()
+                            .aria_label(tr("ui.attachment_quota_exceeded"))
+                            .px_6()
+                            .pt_2()
+                            .text_color(cx.theme().warning)
+                            .child(tr("ui.attachment_quota_exceeded")),
+                    )
+                },
+            )
             .into_any_element()
     }
     fn protection(&self, window: &mut Window, cx: &mut Context<Self>) {
