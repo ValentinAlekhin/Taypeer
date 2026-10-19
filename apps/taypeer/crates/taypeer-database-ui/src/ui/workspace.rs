@@ -1,6 +1,7 @@
 //! Window navigation and acceptance of generation-scoped background results.
 mod editing;
 mod lifecycle;
+mod password_rotation;
 mod sync;
 use crate::{
     backend::{Backend, Connection, Query, Ticket},
@@ -22,6 +23,7 @@ pub struct WorkspaceStore {
     catalog: Entity<CatalogStore>,
     editor: Option<Entity<EditorStore>>,
     metadata: Option<Entity<super::forms::metadata::MetadataForm>>,
+    password_rotation: Option<Entity<super::forms::password_rotation::PasswordRotation>>,
     undo: Option<(
         Connection,
         taypeer_services::PreparedLifecycle,
@@ -57,6 +59,10 @@ impl WorkspaceStore {
                 .is_some_and(|e| e.read(cx).busy() || e.read(cx).saving())
             && !self
                 .metadata
+                .as_ref()
+                .is_some_and(|form| form.read(cx).pending())
+            && !self
+                .password_rotation
                 .as_ref()
                 .is_some_and(|form| form.read(cx).pending())
     }
@@ -124,6 +130,7 @@ impl WorkspaceStore {
             catalog: catalog.clone(),
             editor: None,
             metadata: None,
+            password_rotation: None,
             undo: None,
             backend,
             connections: BTreeMap::new(),
@@ -250,7 +257,8 @@ impl WorkspaceStore {
     }
     /// Whether navigation must resolve an unsaved database draft.
     pub fn dirty(&self, cx: &App) -> bool {
-        self.editor.as_ref().is_some_and(|e| e.read(cx).dirty())
+        self.password_rotation.is_some()
+            || self.editor.as_ref().is_some_and(|e| e.read(cx).dirty())
             || self
                 .metadata
                 .as_ref()
@@ -327,6 +335,13 @@ impl WorkspaceStore {
     }
     /// Polling does not renew activity and never blocks on a worker.
     pub fn request_quit(&mut self, cx: &mut Context<Self>) {
+        if self
+            .password_rotation
+            .as_ref()
+            .is_some_and(|form| !form.read(cx).editing())
+        {
+            return;
+        }
         self.quit_requested = true;
         cx.notify();
     }
@@ -368,6 +383,7 @@ impl WorkspaceStore {
                 }
                 if let taypeer_desktop_platform::Event::Suspended(reason) = event {
                     self.sync.update(cx, |sync, cx| sync.pause(cx));
+                    self.clear_password_rotation(window, cx);
                     self.secret_epoch += 1;
                     self.operation += 1;
                     self.opening = false;
@@ -421,6 +437,7 @@ impl WorkspaceStore {
         }
         self.poll_editor_save(window, cx);
         self.poll_metadata(window, cx);
+        self.poll_password_rotation(window, cx);
         self.poll_discard(window, cx);
         let pending = std::mem::take(&mut self.pending);
         for mut job in pending {
@@ -645,6 +662,13 @@ impl WorkspaceStore {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Some(form) = &self.password_rotation {
+            if !form.read(cx).editing() {
+                return;
+            }
+            self.clear_password_rotation(window, cx);
+            window.close_dialog(cx);
+        }
         if self.busy() || self.state.pending.is_some() {
             return;
         }
@@ -1015,6 +1039,13 @@ impl WorkspaceStore {
             .is_some_and(|form| form.read(cx).database() == db)
         {
             self.metadata = None;
+        }
+        if self
+            .password_rotation
+            .as_ref()
+            .is_some_and(|form| &form.read(cx).connection().database == db)
+        {
+            self.clear_password_rotation(window, cx);
         }
         self.catalog.update(cx, |catalog, cx| {
             catalog.clear(db);

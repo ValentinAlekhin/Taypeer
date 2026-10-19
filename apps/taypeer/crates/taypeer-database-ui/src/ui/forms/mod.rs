@@ -12,6 +12,7 @@ mod group;
 pub(in crate::ui) mod metadata;
 mod metadata_icon;
 mod move_entry;
+pub(in crate::ui) mod password_rotation;
 pub(super) use binary::{attachment, export_attachment, image_file, image_url, replace_attachment};
 pub use database::choose_file;
 pub(super) use database::database;
@@ -25,7 +26,7 @@ pub(super) use move_entry::{EntryMove, EntryMoveSource, move_entry};
 
 /// Resolve database and shared-form dirty state before application exit.
 pub fn request_quit(store: Entity<WorkspaceStore>, window: &mut Window, cx: &mut App) {
-    if store.read(cx).has_metadata_form() {
+    if store.read(cx).has_metadata_form() || store.read(cx).has_password_rotation() {
         store.update(cx, |store, cx| store.request_quit(cx));
         return;
     }

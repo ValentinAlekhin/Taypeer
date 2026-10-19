@@ -101,6 +101,7 @@ impl AppView {
     #[cfg(feature = "ui-test-support")]
     pub(super) fn test_capture_allowed(&self, cx: &App) -> bool {
         !self.editing
+            && !self.store.read(cx).has_password_rotation()
             && self
                 .session
                 .as_ref()

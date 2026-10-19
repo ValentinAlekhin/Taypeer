@@ -20,6 +20,7 @@ enum DatabaseAction {
     Metadata,
     History,
     Protection,
+    RotatePassword,
 }
 impl DatabaseAction {
     fn control(self) -> (&'static str, &'static str) {
@@ -27,13 +28,14 @@ impl DatabaseAction {
             Self::Metadata => ("database-info", "ui.database_info"),
             Self::History => ("database-history", "ui.database_history"),
             Self::Protection => ("protection", "ui.protection"),
+            Self::RotatePassword => ("change-password", "ui.change_master_password"),
         }
     }
     fn allowed(self, database: &Database) -> bool {
         match self {
             Self::Metadata => database.writable,
             Self::History => true,
-            Self::Protection => database.managing,
+            Self::Protection | Self::RotatePassword => database.managing,
         }
     }
 }
@@ -141,6 +143,9 @@ impl DatabaseSettings {
                         .store
                         .update(cx, |store, cx| store.metadata_history(None, cx)),
                     DatabaseAction::Protection => this.protection(window, cx),
+                    DatabaseAction::RotatePassword => this
+                        .store
+                        .update(cx, |store, cx| store.open_password_rotation(window, cx)),
                 }
             }))
             .into_any_element()
@@ -283,6 +288,7 @@ impl DatabaseSettingsPage for DatabaseSettings {
         let protection = SettingGroup::new()
             .title(tr("ui.protection"))
             .item(self.action_item(target.clone(), DatabaseAction::Protection, cx))
+            .item(self.action_item(target.clone(), DatabaseAction::RotatePassword, cx))
             .item(self.readonly_item(
                 target.clone(),
                 "ui.kdf_seconds",

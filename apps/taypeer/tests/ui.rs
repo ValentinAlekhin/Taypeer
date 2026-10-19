@@ -1432,6 +1432,9 @@ mod desktop {
     mod database_history_lifetime {
         include!("ui/database_history_lifetime.rs");
     }
+    mod password_rotation {
+        include!("ui/password_rotation.rs");
+    }
 
     pub fn run() {
         let filters: Vec<_> = std::env::args()
@@ -1439,6 +1442,14 @@ mod desktop {
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "password_rotation_retries_the_exact_durable_attempt",
+                password_rotation::password_rotation_retries_the_exact_durable_attempt,
+            ),
+            (
+                "password_rotation_lock_revokes_the_pending_form",
+                password_rotation::password_rotation_lock_revokes_the_pending_form,
+            ),
             (
                 "database_history_rejects_stale_provider_and_preserves_other_database",
                 database_history_lifetime::database_history_rejects_stale_provider_and_preserves_other_database,

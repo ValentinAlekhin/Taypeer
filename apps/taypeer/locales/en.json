@@ -358,5 +358,12 @@
   "ui.replace_attachment": "Replace contents",
   "ui.attachment_actions": "Attachment actions",
   "ui.reset_table_layout": "Reset layout",
-  "ui.kdf_actual": "Actual key preparation · s"
+  "ui.kdf_actual": "Actual key preparation · s",
+  "ui.change_master_password": "Change master password",
+  "ui.new_master_password": "New master password",
+  "ui.repeat_master_password": "Confirm new master password",
+  "ui.password_rotation_warning": "After receiving this change, other devices will need the new password and must set up biometric unlock again.",
+  "ui.password_rotation_retry": "The change has not been confirmed and may already be saved. Retry this exact request or lock the database before reopening it with the current password.",
+  "ui.password_rotation_success": "The master password has been changed.",
+  "ui.retry": "Retry"
 }

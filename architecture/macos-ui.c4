@@ -117,7 +117,7 @@ views 'macOS UI' {
   }
   dynamic view uiPasswordRotation {
     title 'Смена мастер-пароля в desktop UI'
-    description 'Контракт следующего desktop-среза: docs/macos-ui.md. Владелец формы внутри workspace удерживает точный пароль и ID операции до подтверждения, безопасного отказа или блокировки. Ошибка после commit не означает отката; повтор завершает прежнюю операцию.'
+    description 'Desktop-срез: docs/macos-ui.md. Владелец формы внутри workspace удерживает точный пароль и ID операции до подтверждения, безопасного отказа или блокировки. Ошибка после commit не означает отката; повтор завершает прежнюю операцию.'
     taypeer.desktop.ui -> taypeer.desktop.workspace 'Открыть форму выбранной OPEN-БД на управляющем устройстве'
     taypeer.desktop.workspace -> taypeer.desktop.runtime 'Заморозить пароль и Digest; передать RotatePassword без revoke'
     taypeer.desktop.runtime -> taypeer.secretWorker 'Точный запрос текущего поколения через приватный IPC'
