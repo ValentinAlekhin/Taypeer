@@ -134,6 +134,12 @@ model {
       description 'Пароли и фразы из встроенного словаря с криптографическим источником случайности. UI получает значение и известную энтропию выбранного метода из общего результата; оценки не дублируются в Kotlin.'
       metadata { source 'crates/taypeer-services/src/generator.rs'; contract 'spec.md' }
     }
+    passwordQuality = component 'Оценка вводимого мастер-пароля' {
+      #planned
+      technology 'Rust; taypeer-core; zxcvbn'
+      description 'Чистая оценка словарей и шаблонов ввода, отдельная от энтропии генератора. Возвращает только уровень и признак оценки префикса; не изменяет и не запрещает пароль, не хранит токены или текст.'
+      metadata { source 'crates/taypeer-core/src/lib.rs'; contract 'docs/macos-ui.md' }
+    }
     theme = component 'Тема и локальные настройки' {
       #partial
       style { border solid }

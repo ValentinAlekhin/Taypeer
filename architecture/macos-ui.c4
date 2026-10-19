@@ -8,7 +8,7 @@ model {
     }
     workspace = component 'Работа с БД' {
       #partial
-      description 'Навигация, поиск и перенос групп через DnD. При несохранённых правках спрашивает Сохранить / Не сохранять / Остаться; отображает изменение дерева после подтверждения сервисом.'
+      description 'Навигация, поиск, контекстные действия и DnD групп и записей. Корзина удерживает подготовленный выбор и exact retry. Несохранённый ввод разрешается до команды; UI меняется после подтверждения сервиса.'
       metadata { source 'apps/taypeer/crates/taypeer-database-ui/src/ui/workspace.rs'; contract 'docs/macos-ui.md' }
     }
     editor = component 'Черновик UI' {
@@ -33,7 +33,7 @@ model {
     }
     preferences = component 'Настройки устройства' {
       #partial
-      description 'Композиция Settings и настройки устройства. Страницу БД поставляет её UI-владелец; независимый Entity сериализует фоновые записи устройства.'
+      description 'Композиция Settings и настройки устройства. Страницу БД с переходами к устройствам и данным поставляет её UI-владелец; независимый Entity сериализует фоновые записи устройства.'
       metadata { source 'apps/taypeer/crates/taypeer-settings-ui/src/appearance.rs'; contract 'docs/macos-ui.md' }
     }
     presentation = component 'Общие элементы приложения' {
@@ -72,13 +72,14 @@ model {
   taypeer.desktop.runtime -> taypeer.coordinator 'Проверенные устройства, запросы и события ciphertext'
   taypeer.desktop.ui -> taypeer.desktop.preferences 'Настройки и подписка на оформление'
   taypeer.desktop.presentation -> taypeer.theme 'Семантические палитры'
+  taypeer.desktop.presentation -> taypeer.passwordQuality 'Ограниченная фоновая оценка введённого пароля; только безопасный уровень в UI'
   taypeer.desktop.preferences -> taypeer.local 'Несекретные настройки устройства и оформления'
 }
 views 'macOS UI' {
   view macosUi {
     title 'Компоненты и состояние macOS UI'
     description 'Подключение компонентов к общему runtime; UI не владеет открытым документом.'
-    include taypeer.desktop.*, taypeer.secretWorker, taypeer.sessionGuard, taypeer.theme, taypeer.local, taypeer.sync, taypeer.coordinator
+    include taypeer.desktop.*, taypeer.secretWorker, taypeer.sessionGuard, taypeer.theme, taypeer.local, taypeer.sync, taypeer.coordinator, taypeer.passwordQuality
     autoLayout LeftRight
   }
   dynamic view uiEdit {
@@ -131,5 +132,27 @@ views 'macOS UI' {
     taypeer.desktop.workspace <- taypeer.desktop.runtime 'Проверить БД, control, поколение и владельца; завершить либо удержать exact retry'
     taypeer.desktop.ui <- taypeer.desktop.workspace 'Подтвердить успех до refresh; отмена неподтверждённой попытки недоступна'
     taypeer.desktop.workspace <- taypeer.sessionGuard 'Lock очищает ввод и pending owner; поздний ответ не восстанавливает форму'
+  }
+  dynamic view uiEntryMove {
+    title 'Действия записи и перенос через desktop DnD'
+    taypeer.desktop.ui -> taypeer.desktop.workspace 'Контекстная команда либо drop записи на активную группу; захватить БД, запись и поколение'
+    taypeer.desktop.workspace -> taypeer.desktop.editor 'Разрешить несохранённый ввод: Save, Discard или Stay'
+    taypeer.desktop.workspace -> taypeer.desktop.runtime 'Повторно проверить источник и назначение; MoveEntry с тем же ID операции при retry'
+    taypeer.desktop.runtime -> taypeer.secretWorker 'Проверить права и активное назначение; надёжно сохранить'
+    taypeer.desktop.workspace <- taypeer.desktop.runtime 'Принять только ответ текущей OPEN-сессии; без оптимистического переноса'
+    taypeer.desktop.workspace -> taypeer.desktop.catalog 'Обновить подтверждённую группу записи и выбор'
+  }
+  dynamic view uiTrash {
+    title 'Корзина desktop: подготовленное восстановление и очистка'
+    description 'docs/macos-ui.md: отдельный владелец со слабой ссылкой на workspace. Очистка всей корзины — замороженный disjoint batch, а не атомарная команда; частичный прогресс виден, новые объекты не захватываются при retry.'
+    taypeer.desktop.ui -> taypeer.desktop.workspace 'Открыть корзину выбранной OPEN-БД; разрешить несохранённый ввод'
+    taypeer.desktop.workspace -> taypeer.desktop.runtime 'Tree, Trash и Inspect текущего поколения; без раскрытия защищённых полей'
+    taypeer.desktop.workspace <- taypeer.desktop.runtime 'Показать существующие объекты; не выдумывать время удаления'
+    taypeer.desktop.workspace -> taypeer.desktop.runtime 'PrepareLifecycle: точный target и активное назначение либо purge; заморозить выбор'
+    taypeer.desktop.ui -> taypeer.desktop.workspace 'Подтвердить подготовленную выборку'
+    taypeer.desktop.workspace -> taypeer.desktop.runtime 'ConfirmLifecycle с сохранённым OperationId; batch выполняется последовательно'
+    taypeer.desktop.runtime -> taypeer.secretWorker 'Проверить подготовленную выборку и надёжно сохранить каждую операцию'
+    taypeer.desktop.workspace <- taypeer.desktop.runtime 'Продвинуть только подтверждённый шаг; ошибка удерживает exact retry и частичный прогресс'
+    taypeer.desktop.workspace <- taypeer.sessionGuard 'Lock отзывает владельца; поздний ответ не восстанавливает корзину'
   }
 }
