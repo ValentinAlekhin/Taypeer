@@ -49,6 +49,7 @@ impl WorkspaceStore {
     /// Whether database and delegated feature operations have settled for a UI scenario.
     pub fn test_idle(&self, cx: &App) -> bool {
         !self.busy()
+            && self.pending.is_empty()
             && !self.sync.read(cx).model().busy()
             && !self
                 .editor

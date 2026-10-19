@@ -1429,6 +1429,9 @@ mod desktop {
         use super::*;
         include!("ui/receive_focus.rs");
     }
+    mod database_history_lifetime {
+        include!("ui/database_history_lifetime.rs");
+    }
 
     pub fn run() {
         let filters: Vec<_> = std::env::args()
@@ -1436,6 +1439,10 @@ mod desktop {
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "database_history_rejects_stale_provider_and_preserves_other_database",
+                database_history_lifetime::database_history_rejects_stale_provider_and_preserves_other_database,
+            ),
             (
                 "attachment_usage_is_projected_and_revoked_on_lock",
                 storage_usage::attachment_usage_is_projected_and_revoked_on_lock,

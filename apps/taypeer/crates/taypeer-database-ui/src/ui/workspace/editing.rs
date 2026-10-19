@@ -275,53 +275,65 @@ impl WorkspaceStore {
         group: Option<GroupId>,
         cx: &mut Context<Self>,
     ) {
-        let Some(connection) = self.connection().cloned() else {
+        let Some(target) = super::super::metadata_history::Target::capture(self, group.clone())
+        else {
             return;
         };
+        let connection = target.connection().clone();
         let store = cx.entity().downgrade();
         if let Some(group) = group {
             self.watch(
                 connection.command::<Vec<taypeer_core::SavedGroupRevision>>(Command::GroupHistory(
                     group.clone(),
                 )),
-                move |this, result, window, cx| match result {
-                    Ok(rows) => super::super::metadata_history::show(
-                        store,
-                        Some(group),
-                        rows.into_iter()
-                            .map(|revision| super::super::metadata_history::Row {
-                                id: revision.id,
-                                saved: revision.saved_at,
-                                name: revision.snapshot.group.name,
-                                description: revision.snapshot.description,
-                            })
-                            .collect(),
-                        window,
-                        cx,
-                    ),
-                    Err(error) => this.set_notice(error_key(&error), cx),
+                move |this, result, window, cx| {
+                    if !target.is_current(this) {
+                        return;
+                    }
+                    match result {
+                        Ok(rows) => super::super::metadata_history::show(
+                            store,
+                            target,
+                            rows.into_iter()
+                                .map(|revision| super::super::metadata_history::Row {
+                                    id: revision.id,
+                                    saved: revision.saved_at,
+                                    name: revision.snapshot.group.name,
+                                    description: revision.snapshot.description,
+                                })
+                                .collect(),
+                            window,
+                            cx,
+                        ),
+                        Err(error) => this.set_notice(error_key(&error), cx),
+                    }
                 },
             );
         } else {
             self.watch(
                 connection
                     .command::<Vec<taypeer_core::SavedDatabaseRevision>>(Command::DatabaseHistory),
-                move |this, result, window, cx| match result {
-                    Ok(rows) => super::super::metadata_history::show(
-                        store,
-                        None,
-                        rows.into_iter()
-                            .map(|revision| super::super::metadata_history::Row {
-                                id: revision.id,
-                                saved: revision.saved_at,
-                                name: revision.snapshot.name,
-                                description: revision.snapshot.description,
-                            })
-                            .collect(),
-                        window,
-                        cx,
-                    ),
-                    Err(error) => this.set_notice(error_key(&error), cx),
+                move |this, result, window, cx| {
+                    if !target.is_current(this) {
+                        return;
+                    }
+                    match result {
+                        Ok(rows) => super::super::metadata_history::show(
+                            store,
+                            target,
+                            rows.into_iter()
+                                .map(|revision| super::super::metadata_history::Row {
+                                    id: revision.id,
+                                    saved: revision.saved_at,
+                                    name: revision.snapshot.name,
+                                    description: revision.snapshot.description,
+                                })
+                                .collect(),
+                            window,
+                            cx,
+                        ),
+                        Err(error) => this.set_notice(error_key(&error), cx),
+                    }
                 },
             );
         }
