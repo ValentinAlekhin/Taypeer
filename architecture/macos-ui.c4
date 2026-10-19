@@ -33,7 +33,7 @@ model {
     }
     preferences = component 'Настройки устройства' {
       #partial
-      description 'Настройки устройства и оформления. Независимый Entity сериализует фоновые записи; сохраняет существующие форматы.'
+      description 'Композиция Settings и настройки устройства. Страницу БД поставляет её UI-владелец; независимый Entity сериализует фоновые записи устройства.'
       metadata { source 'apps/taypeer/crates/taypeer-settings-ui/src/appearance.rs'; contract 'docs/macos-ui.md' }
     }
     presentation = component 'Общие элементы приложения' {
@@ -57,7 +57,7 @@ model {
   taypeer.desktop.platform -> taypeer.macPlatform 'Текущий адаптер macOS'
   taypeer.desktop.ui -> taypeer.desktop.workspace 'События навигации и представления'
   taypeer.desktop.workspace -> taypeer.desktop.exchange 'Команды обмена и событие сохранённого файла'
-  taypeer.desktop.workspace -> taypeer.desktop.preferences 'Настройки устройства через узкий контракт'
+  taypeer.desktop.workspace -> taypeer.desktop.preferences 'Настройки устройства и поставщик страницы БД для Settings'
   taypeer.desktop.exchange -> taypeer.desktop.preferences 'Relay и имя устройства; сериализованная запись'
   taypeer.desktop.workspace -> taypeer.desktop.platform 'Типизированные события отзыва доступа'
   taypeer.desktop.ui -> taypeer.desktop.platform 'Сборка нативного адаптера'
