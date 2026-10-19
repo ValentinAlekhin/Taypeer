@@ -152,6 +152,18 @@ model {
       description 'Файловые диалоги GPUI и безоконный AppKit helper: lifecycle, защищённое копирование и очистка по владению. Обычные credentials не используют Keychain; биометрия пока недоступна.'
       metadata { source 'apps/taypeer/crates/taypeer-desktop-platform/src/macos.rs'; contract 'docs/architecture.md' }
     }
+    macBiometry = component 'Приватная биометрия macOS' {
+      #planned
+      technology 'Swift / Security / LocalAuthentication'
+      description 'Отдельный crypto helper запускается только секретным worker. Data Protection Keychain защищает scoped RSA key; открытый ReadKey не проходит через desktop host.'
+      metadata { contract 'docs/runtime.md#биометрия-macos' }
+    }
+    macCamera = component 'Сканер QR macOS' {
+      #planned
+      technology 'Swift / AVFoundation'
+      description 'Явное разрешение камеры, локальные preview и QR. Возвращает код одной попытки; не сохраняет кадры и не запускает подключение.'
+      metadata { contract 'docs/runtime.md#камера-и-qr-macos' }
+    }
     linuxPlatform = component 'Адаптеры Linux' {
       #partial
       technology 'Rust; logind / ScreenSaver; Wayland data-control'
@@ -273,6 +285,10 @@ model {
   taypeer.desktop -> taypeer.macPlatform 'Файловые диалоги, буфер и события ОС'
   taypeer.android -> taypeer.androidPlatform 'Платформенные действия'
   taypeer.macPlatform -> macos 'API ОС'
+  taypeer.secretWorker -> taypeer.macBiometry 'Private worker-owned crypto channel; scoped enrollment и keyed boot'
+  taypeer.macBiometry -> macos 'Biometry-protected nonsynchronizable RSA key и отдельный LAContext'
+  taypeer.macPlatform -> taypeer.macCamera 'Начать или отменить точную попытку сканирования'
+  taypeer.macCamera -> macos 'Разрешение AVFoundation и локальное распознавание QR'
   taypeer.androidPlatform -> androidos 'API ОС; lifecycle камеры и разрешение по действию пользователя'
   taypeer.android -> taypeer.androidBiometry 'Явное действие и публичный статус выбранной БД' {
     #partial
