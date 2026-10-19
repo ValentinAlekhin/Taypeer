@@ -409,6 +409,7 @@ mod desktop {
             window.try_find("field-ui.key").is_some()
         });
         fill(&mut app, "field-ui.key", "PUBLIC attribute");
+        click(&mut app, "attribute-protected");
         fill(&mut app, "field-value", "PUBLIC value");
         click(&mut app, "dialog-confirm");
         app.wait("attribute accepted", |window, _| {
@@ -1435,12 +1436,28 @@ mod desktop {
         include!("ui/password_rotation.rs");
     }
 
+    mod forms_composition {
+        include!("ui/forms_composition.rs");
+    }
+
     pub fn run() {
         let filters: Vec<_> = std::env::args()
             .skip(1)
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "entered_password_quality_is_advisory",
+                forms_composition::entered_password_quality_is_advisory,
+            ),
+            (
+                "rotation_composition_preserves_the_full_assessed_password",
+                forms_composition::rotation_composition_preserves_the_full_assessed_password,
+            ),
+            (
+                "multiline_attribute_protection_and_keep_survive_reopening",
+                forms_composition::multiline_attribute_protection_and_keep_survive_reopening,
+            ),
             (
                 "password_rotation_retries_the_exact_durable_attempt",
                 password_rotation::password_rotation_retries_the_exact_durable_attempt,

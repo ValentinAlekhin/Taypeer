@@ -10,7 +10,7 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder;
 use taypeer_runtime::{Command, RuntimeError};
 use taypeer_trust::Digest;
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 struct Attempt {
     operation: Digest,
@@ -28,6 +28,7 @@ enum Phase {
 #[derive(Clone, Copy)]
 pub(in crate::ui) enum RotationAction {
     Changed,
+    PasswordChanged,
     Focus,
     Submit,
     Retry,
@@ -46,8 +47,10 @@ pub(in crate::ui) struct PasswordRotation {
     connection: Connection,
     epoch: u64,
     generation: u64,
+    database_name: String,
     password: Entity<InputState>,
     confirmation: Entity<InputState>,
+    quality: Entity<taypeer_ui::password_quality::PasswordQuality>,
     phase: Phase,
     error: Option<FormError>,
     subscriptions: Vec<Subscription>,
@@ -57,22 +60,30 @@ impl PasswordRotation {
         store: WeakEntity<WorkspaceStore>,
         connection: Connection,
         epoch: u64,
+        database_name: String,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let password = input("", true, window, cx);
         let confirmation = input("", true, window, cx);
+        let quality = cx.new(|_| taypeer_ui::password_quality::PasswordQuality::default());
         let subscriptions = [&password, &confirmation]
             .into_iter()
             .map(|input| {
-                cx.subscribe_in(input, window, |this, _, event: &InputEvent, window, cx| {
-                    let action = match event {
-                        InputEvent::Change => RotationAction::Changed,
-                        InputEvent::PressEnter { .. } => RotationAction::Submit,
-                        InputEvent::Focus | InputEvent::Blur => return,
-                    };
-                    this.dispatch(action, window, cx);
-                })
+                let assess = input == &password;
+                cx.subscribe_in(
+                    input,
+                    window,
+                    move |this, _, event: &InputEvent, window, cx| {
+                        let action = match event {
+                            InputEvent::Change if assess => RotationAction::PasswordChanged,
+                            InputEvent::Change => RotationAction::Changed,
+                            InputEvent::PressEnter { .. } => RotationAction::Submit,
+                            InputEvent::Focus | InputEvent::Blur => return,
+                        };
+                        this.dispatch(action, window, cx);
+                    },
+                )
             })
             .collect();
         let generation = connection.control.status().generation;
@@ -81,8 +92,10 @@ impl PasswordRotation {
             connection,
             epoch,
             generation,
+            database_name,
             password,
             confirmation,
+            quality,
             phase: Phase::Editing,
             error: None,
             subscriptions,
@@ -117,6 +130,13 @@ impl PasswordRotation {
         });
     }
     fn freeze_inputs(&self, frozen: bool, window: &mut Window, cx: &mut Context<Self>) {
+        self.quality.update(cx, |quality, cx| {
+            if frozen {
+                quality.clear(cx);
+            } else {
+                quality.request(&self.password, cx);
+            }
+        });
         for input in [&self.password, &self.confirmation] {
             input.update(cx, |input, cx| {
                 input.set_masked(true, window, cx);
@@ -169,6 +189,11 @@ impl PasswordRotation {
                 }
             }
             RotationAction::Changed if self.editing() => self.error = None,
+            RotationAction::PasswordChanged if self.editing() => {
+                self.error = None;
+                self.quality
+                    .update(cx, |quality, cx| quality.request(&self.password, cx));
+            }
             RotationAction::Focus if self.editing() => {
                 self.password
                     .update(cx, |input, cx| input.focus(window, cx));
@@ -189,6 +214,8 @@ impl PasswordRotation {
     /// Erase input, undo history, subscriptions, ticket and the frozen password before dismissal.
     pub(in crate::ui) fn clear(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.phase = Phase::Finished;
+        self.database_name.zeroize();
+        self.quality.update(cx, |quality, cx| quality.clear(cx));
         self.error = None;
         self.subscriptions.clear();
         for input in [&self.password, &self.confirmation] {
@@ -276,7 +303,7 @@ impl PasswordRotation {
     }
 }
 impl Render for PasswordRotation {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if matches!(self.phase, Phase::Finished) || !self.connection.control.is_open() {
             return div().into_any_element();
         }
@@ -295,16 +322,39 @@ impl Render for PasswordRotation {
                 }
             }))
             .gap_4()
+            .min_h(rems(20.75))
+            .child(
+                div()
+                    .id("rotation-context")
+                    .test_support()
+                    .aria_label(SharedString::from(format!(
+                        "{} · {}",
+                        self.database_name,
+                        tr("ui.password_rotation_context")
+                    )))
+                    .min_h(rems(2.5))
+                    .text_color(cx.theme().muted_foreground)
+                    .child(format!(
+                        "{} · {}",
+                        self.database_name,
+                        tr("ui.password_rotation_context")
+                    )),
+            )
             .child(
                 Form::horizontal()
-                    .child(self.field(
-                        &self.password,
-                        "rotation-password",
-                        "ui.new_master_password",
-                        "rotation-reveal-password",
-                        RotationAction::RevealPassword,
-                        cx,
-                    ))
+                    .label_width(window.rem_size() * 9.75)
+                    .child(
+                        self.field(
+                            &self.password,
+                            "rotation-password",
+                            "ui.new_master_password",
+                            "rotation-reveal-password",
+                            RotationAction::RevealPassword,
+                            cx,
+                        )
+                        .min_h(rems(5.))
+                        .description(AnyView::from(self.quality.clone())),
+                    )
                     .child(self.field(
                         &self.confirmation,
                         "rotation-confirmation",
@@ -319,6 +369,7 @@ impl Render for PasswordRotation {
                     .id("rotation-warning")
                     .test_support()
                     .aria_label(tr("ui.password_rotation_warning"))
+                    .min_h(rems(4.5))
                     .child(tr("ui.password_rotation_warning")),
             )
             .when_some(self.error, |body, error| {
@@ -340,38 +391,6 @@ impl Render for PasswordRotation {
                         .child(tr("ui.password_rotation_retry")),
                 )
             })
-            .child(
-                h_flex()
-                    .justify_end()
-                    .gap_2()
-                    .child(
-                        Button::new("rotation-cancel")
-                            .label(tr("cancel"))
-                            .disabled(!self.editing())
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.dispatch(RotationAction::Cancel, window, cx)
-                            })),
-                    )
-                    .when(matches!(self.phase, Phase::RetryExact(_)), |footer| {
-                        footer.child(
-                            Button::new("rotation-retry")
-                                .primary()
-                                .label(tr("ui.retry"))
-                                .on_click(cx.listener(|this, _, window, cx| {
-                                    this.dispatch(RotationAction::Retry, window, cx)
-                                })),
-                        )
-                    })
-                    .child(
-                        Button::new("rotation-submit")
-                            .primary()
-                            .label(tr("ui.confirm"))
-                            .disabled(!self.editing())
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.dispatch(RotationAction::Submit, window, cx)
-                            })),
-                    ),
-            )
             .into_any_element()
     }
 }
@@ -383,11 +402,12 @@ pub(in crate::ui) fn show(form: Entity<PasswordRotation>, window: &mut Window, c
         let submit = form.downgrade();
         dialog
             .title(tr("ui.change_master_password"))
-            .width(window.rem_size() * 42.5)
+            .width(window.rem_size() * 46.5)
             .overlay_closable(false)
             .close_button(false)
             .keyboard(editing)
             .child(form.clone())
+            .footer(actions(&form, cx))
             .on_cancel(move |_, window, cx| {
                 let _ = cancel.update(cx, |form, cx| {
                     form.dispatch(RotationAction::Cancel, window, cx)
@@ -404,4 +424,35 @@ pub(in crate::ui) fn show(form: Entity<PasswordRotation>, window: &mut Window, c
     let _ = focus.update(cx, |form, cx| {
         form.dispatch(RotationAction::Focus, window, cx)
     });
+}
+
+fn actions(form: &Entity<PasswordRotation>, cx: &App) -> AnyElement {
+    let editing = form.read(cx).editing();
+    let retry = matches!(form.read(cx).phase, Phase::RetryExact(_));
+    let button = |id, label, action| {
+        let form = form.downgrade();
+        Button::new(id)
+            .label(tr(label))
+            .on_click(move |_, window, cx| {
+                let _ = form.update(cx, |form, cx| form.dispatch(action, window, cx));
+            })
+    };
+    h_flex()
+        .justify_end()
+        .gap_2()
+        .child(button("rotation-cancel", "cancel", RotationAction::Cancel).disabled(!editing))
+        .when(retry, |footer| {
+            footer.child(button("rotation-retry", "ui.retry", RotationAction::Retry).primary())
+        })
+        .child(
+            button(
+                "rotation-submit",
+                "ui.change_password",
+                RotationAction::Submit,
+            )
+            .primary()
+            .min_w(rems(13.5))
+            .disabled(!editing),
+        )
+        .into_any_element()
 }

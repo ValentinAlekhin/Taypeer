@@ -384,6 +384,7 @@ impl WorkspaceStore {
                 if let taypeer_desktop_platform::Event::Suspended(reason) = event {
                     self.sync.update(cx, |sync, cx| sync.pause(cx));
                     self.clear_password_rotation(window, cx);
+                    taypeer_ui::forms::clear_sensitive(window, cx);
                     self.secret_epoch += 1;
                     self.operation += 1;
                     self.opening = false;
@@ -1052,6 +1053,7 @@ impl WorkspaceStore {
             cx.notify();
         });
         if active {
+            taypeer_ui::forms::clear_sensitive(window, cx);
             self.secret_epoch += 1;
             self.operation += 1;
             self.saving = false;

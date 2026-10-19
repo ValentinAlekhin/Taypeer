@@ -15,6 +15,8 @@ pub mod forms;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub mod icons;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
+pub mod password_quality;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub mod style;
 pub use form_error::{FormError, require_name};
 rust_i18n::i18n!("../../locales", fallback = "en");

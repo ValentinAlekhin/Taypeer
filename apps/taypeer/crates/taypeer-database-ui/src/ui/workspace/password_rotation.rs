@@ -35,7 +35,14 @@ impl WorkspaceStore {
         };
         let store = cx.entity().downgrade();
         let epoch = self.secret_epoch;
-        let form = cx.new(|cx| PasswordRotation::new(store, connection, epoch, window, cx));
+        let database_name = self
+            .catalog
+            .read(cx)
+            .database(&connection.database)
+            .map(|database| database.name.clone())
+            .unwrap_or_default();
+        let form =
+            cx.new(|cx| PasswordRotation::new(store, connection, epoch, database_name, window, cx));
         self.password_rotation = Some(form.clone());
         password_rotation::show(form, window, cx);
         cx.notify();

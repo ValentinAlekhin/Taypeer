@@ -266,7 +266,13 @@ impl EditorView {
                 icon_button("add-attribute", "plus", "add_attribute")
                     .disabled(self.editor.read(cx).busy() || !self.editor.read(cx).editable())
                     .on_click(cx.listener(|this, _, window, cx| {
-                        forms::attribute(this.editor.clone(), None, window, cx)
+                        forms::attribute(
+                            this.store.downgrade(),
+                            this.editor.clone(),
+                            None,
+                            window,
+                            cx,
+                        )
                     }))
                     .into_any_element(),
             ),
@@ -331,6 +337,7 @@ impl EditorView {
                             icon_button(("edit-attribute", index), "pencil", "ui.edit_attribute")
                                 .on_click(cx.listener(move |this, _, window, cx| {
                                     forms::attribute(
+                                        this.store.downgrade(),
                                         this.editor.clone(),
                                         edit_id.clone(),
                                         window,
