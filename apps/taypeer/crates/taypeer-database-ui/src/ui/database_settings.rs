@@ -87,6 +87,8 @@ impl DatabaseSettings {
                         .id(id)
                         .test_support()
                         .aria_label(text.clone())
+                        .max_w_64()
+                        .truncate()
                         .child(text)
                         .into_any_element(),
                     None => div().into_any_element(),

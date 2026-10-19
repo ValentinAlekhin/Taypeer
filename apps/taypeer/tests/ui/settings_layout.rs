@@ -156,7 +156,12 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
         app.wait("settings returns to welcome", |window, _| {
             window.try_find("welcome-create").is_some()
         });
-        let path = create(&mut app, &directory.path().join("PUBLIC-settings.taypeer"));
+        let path = create(
+            &mut app,
+            &directory.path().join(
+                "PUBLIC-settings-storage-path-that-must-stay-within-the-native-value-column-at-the-minimum-supported-window-width.taypeer",
+            ),
+        );
         let saved = std::fs::read(&path).unwrap();
         click(&mut app, "settings");
         app.wait(
@@ -171,6 +176,13 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
         click(&mut app, "0-1");
         app.wait("database metadata uses the typed page", |window, _| {
             window.try_find("database-name").is_some()
+        });
+        app.update(|window, _| {
+            let storage = window.find("database-storage");
+            let bounds = storage.bounds();
+            assert_eq!(storage.label(), Some(path.to_string_lossy().as_ref()));
+            assert!(bounds.origin.x > gpui_kit::px(250.));
+            assert!(bounds.origin.x + bounds.size.width <= gpui_kit::px(width));
         });
         let actual_query = taypeer_ui::style::tr("ui.kdf_actual").to_string();
         search(&mut app, &actual_query);
