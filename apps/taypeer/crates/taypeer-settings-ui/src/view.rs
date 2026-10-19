@@ -10,7 +10,7 @@ use gpui_kit::{
     component::{
         Size,
         button::*,
-        input::{InputEvent, InputState},
+        input::{Input, InputEvent, InputGroup, InputState},
         menu::{DropdownMenu, PopupMenuItem},
         select::{Select, SelectEvent, SelectItem, SelectState},
         setting::{SettingField, SettingGroup, SettingItem, SettingPage, Settings},
@@ -357,12 +357,16 @@ impl<H: SettingsHost, D: DatabaseSettingsPage> SettingsView<H, D> {
             .max_w_full()
             .gap_1()
             .child(
-                field(&self.device_name, "ui.device_name")
-                    .id("device-name")
-                    .disabled(self.store.read(cx).settings_busy(cx) || self.device_name_pending)
-                    .when(self.device_name_error.is_some(), |input| {
-                        input.border_1().border_color(cx.theme().danger)
-                    }),
+                InputGroup::new("device-name-group")
+                    .invalid(self.device_name_error.is_some())
+                    .input(
+                        Input::new(&self.device_name)
+                            .id("device-name")
+                            .aria_label(tr("ui.device_name"))
+                            .disabled(
+                                self.store.read(cx).settings_busy(cx) || self.device_name_pending,
+                            ),
+                    ),
             )
             .when_some(self.device_name_error, |el, error| {
                 el.child(
