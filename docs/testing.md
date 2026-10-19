@@ -623,7 +623,9 @@ Native Keychain не запускался. Этот фундамент ещё н
 ## Общая проверка проекта
 
 Основной вход — `python3 scripts/dev.py`; без команды он показывает справку,
-глобальный `--dry-run` перед командой выводит план без выполнения.
+глобальный `--dry-run` перед командой выводит план процессов и файловых операций
+без выполнения. Точка входа использует модули [`scripts/taypeer_dev/`](../scripts/taypeer_dev/);
+собственных shell-рецептов в текущем workflow нет.
 Правила выбора наборов описывает [taypeer-dev](../.agents/skills/taypeer-dev/SKILL.md).
 Автоматического выбора по Git нет: проверка соответствует изменённой области.
 
@@ -636,6 +638,7 @@ Native Keychain не запускался. Этот фундамент ещё н
 | `desktop [--suite NAME]` | `components`, `appview`, `smoke` или `all` (по умолчанию): компонентные тесты, реальные AppView-сценарии, headless smoke |
 | `fuzz` | Форматирование, Clippy и corpus-smoke отдельного fuzz-workspace |
 | `linux-package [PATH]` | Проверка production entrypoints, desktop-интеграции и packaged worker; по умолчанию `result` |
+| `power-cut --helper ABS --log-writes-source ABS` | Явный привилегированный Linux/ext4 replay; условия в [runbook](power-cut.md) |
 | `full` | Общие docs/arch/tools/Rust/fuzz/desktop-проверки, release-сборка и отчёт кэшей |
 
 `check full` обязателен в CI и после изменений общих зависимостей, toolchain,
@@ -646,7 +649,9 @@ Native Keychain не запускался. Этот фундамент ещё н
 запускают `check fuzz`; проверка Rust-пакета его не включает.
 Для макетов используются `design build/verify/export` и просмотр PNG по
 [проектному скиллу](../.agents/skills/taypeer-design/SKILL.md).
-`sh scripts/check.sh` — совместимый вход `check full`.
+Старые команды `sh …` в датированных результатах относятся к прежним версиям;
+актуальные инструкции используют Python CLI. Исторические отчёты и source hashes
+не переписываются при миграции инструментария.
 Внешние URL и архивные отчёты не обходятся рекурсивно. Проверки ссылок учитывают
 ссылки-определения, кодовые примеры, кириллицу и отсутствующие цели.
 
@@ -780,7 +785,7 @@ cargo test -p taypeer --features component-rendering --test components --locked
 активное тестовое окно, видимость, фокус, семейство Inter, размер и повторяемость PNG.
 Карточки и их вкладки дополнительно проходят ширины 380/520/614; `--width`
 задаёт одну ширину для отдельного запуска. `harness = false` сохраняет главный поток, необходимый AppKit.
-Матрица запускается отдельным target в `scripts/check.sh`; OpenPencil
+Матрица запускается через `check desktop --suite components` и входит в `check full`; OpenPencil
 и Pillow для общей Rust-проверки не требуются. Рендер-компоненты проверяют вид,
 а действия и надёжный результат операции по-прежнему проходят настоящие AppView-сценарии.
 
@@ -889,14 +894,14 @@ Peekaboo resize сначала вернул прежнюю геометрию д
 Текущие команды изолированных стендов:
 
 ```sh
-sh spikes/gpui-android/build.sh
-sh spikes/android-compose/build.sh
-sh spikes/android-compose/build.sh :app:connectedDebugAndroidTest
+python3 scripts/dev.py spike gpui-android build
+python3 scripts/dev.py spike android-compose build
+python3 scripts/dev.py spike android-compose build -- :app:connectedDebugAndroidTest
 ```
 
 Последняя команда требует подключённого ARM64 Android или AVD; установка SDK
 описана в [Android README](../spikes/android-compose/README.md).
-Общий скрипт эти стенды не запускает. Команды, результаты и ограничения находятся
+`check full` эти стенды не запускает. Команды, результаты и ограничения находятся
 в [Android-отчёте](../spikes/android-compose/REPORT.md) и
 [macOS-отчёте](../spikes/gpui-android/MACOS-2026-09-09.md).
 [Решение о двух фронтендах](../spikes/README.md) задаёт текущий стек.
@@ -1016,14 +1021,14 @@ SHA-256 закрепляет входы, генерация запускаетс
 - `cargo test --locked -p taypeer-runtime --lib worker::tests::compatibility`
   проверяет read-only, отзыв поколения, выход worker и точные байты БД/черновика.
 
-Эти проверки входят в общий скрипт. Старые dev5/dev6/dev7 сохранены как исторические
+Эти проверки входят в `check full`. Старые dev5/dev6/dev7 сохранены как исторические
 байты и отдельные входы негативных/низкоуровневых проверок; текущий reader их
 не открывает, миграции не обещаются. Гарантия выпущенного формата, настоящий
 будущий переход схемы и память требуют отдельных доказательств.
 
 Изолированный [parser harness](../fuzz/README.md) вызывает настоящие document,
 storage/trust parsers и codec локальных credentials. Детерминированные PUBLIC
-seeds и негативные вариации входят в `scripts/check.sh`; optional libFuzzer/ASan
+seeds и негативные вариации входят в `check fuzz` и `check full`; optional libFuzzer/ASan
 запускается отдельно. Короткий smoke не заменяет длительную кампанию или
 доказательство границ ресурсов production.
 

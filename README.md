@@ -49,18 +49,24 @@ python3 scripts/dev.py check rust --package taypeer-core
 Rust-контрактов и исполняемого инструментария разработки. Он проверяет LikeC4,
 ссылки, инструменты, Rustdoc, сборку, поведенческие тесты Rust, desktop
 AppView-сценарии на macOS/Linux и конечный `--smoke-test` без открытия окна.
-`sh scripts/check.sh` сохраняет прежний полный прогон. После загрузки зависимостей
-явный офлайн-режим Rust: `CARGO_NET_OFFLINE=true python3 scripts/dev.py check full`.
+После загрузки зависимостей явный офлайн-режим Rust:
+`CARGO_NET_OFFLINE=true python3 scripts/dev.py check full`.
 [CI](.github/workflows/ci.yml) настроен на macOS и Ubuntu,
 сохранение сборки архитектуры, production Nix-пакет и Windows storage job.
 Нативная приёмка платформ и проверки безопасности учитываются
 [отдельно](docs/testing.md).
 
 Сборка и запуск: `build desktop [--release]`, `run desktop -- ARGS`,
-`build macos` / `run macos` для подписанного dev-bundle и
+`build macos [--release]` / `run macos` для подписанного bundle и
 `build linux` / `run linux` для Nix. Группы `arch`, `design`, `android` и
-`ui compare` вызывают существующие специализированные инструменты;
-их требования и проверки сохранены. CLI не устанавливает зависимости автоматически.
+`ui compare` вызывают Python API специализированных инструментов;
+их требования и проверки сохранены. `scripts/dev.py` — точка входа, логика
+проверок, упаковки, кэшей и платформенных сборок находится в
+[`scripts/taypeer_dev/`](scripts/taypeer_dev/). Shell-скрипты проекта заменены
+Python-модулями; штатные Gradle wrappers сохранены.
+CLI не устанавливает зависимости автоматически. Подготовка локальной подписи —
+`setup macos-signing`, PUBLIC corpus — `fixtures create-corpus OUTPUT`;
+привилегированный Linux replay — отдельный `check power-cut`.
 
 ## Кэши сборки
 
@@ -78,6 +84,8 @@ python3 scripts/dev.py cache clean   # разрешённая очистка п�
 ```
 
 Очистка удаляет только перечисленные incremental-кэши и результаты старых spike.
+Во время активной сборки отчёт размеров приблизителен: исчезнувшие временные
+файлы пропускаются, остальные ошибки чтения остаются ошибками.
 SDK/AVD, Gradle, основной `target/deps`, release, корпуса, профили и QA evidence
 сохраняются. Проверки активных процессов, symlink и tracked-файлов ограничивают
 очистку; проверка процессов предварительная, поэтому новые сборки и QA во время

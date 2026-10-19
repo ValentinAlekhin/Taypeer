@@ -39,8 +39,9 @@ sudo modprobe dm_log_writes
 cargo build --locked -p taypeer-storage --example power_cut
 git clone https://github.com/josefbacik/log-writes /tmp/log-writes
 git -C /tmp/log-writes checkout 7b70d8a6863c5de30933d42a7672d35d01d2dc6c
-sudo sh scripts/check-power-cut.sh \
-  "$PWD/target/debug/examples/power_cut" /tmp/log-writes
+sudo python3 scripts/dev.py check power-cut \
+  --helper "$PWD/target/debug/examples/power_cut" \
+  --log-writes-source /tmp/log-writes
 ```
 
 На машине владельца команды запускаются через RTK; внутри новой Linux VM

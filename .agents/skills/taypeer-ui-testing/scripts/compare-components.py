@@ -10,12 +10,6 @@ import subprocess
 import sys
 import tempfile
 
-try:
-    from PIL import Image, ImageChops, ImageDraw, ImageFont
-except ModuleNotFoundError:
-    print("component comparison: install Pillow from wireframes/requirements.txt", file=sys.stderr)
-    sys.exit(2)
-
 ROOT = Path(__file__).resolve().parents[4]
 CATALOG = ROOT / "apps/taypeer/tests/components/cases.json"
 OPENPENCIL_VERSION = "0.14.0"
@@ -153,6 +147,7 @@ def resolve_designs(fig, cases):
 
 def compare_pixels(reference, actual, tolerance):
     """Compare native RGB pixels; each changed pixel has a channel above tolerance."""
+    from PIL import ImageChops
     if reference.size != actual.size:
         raise ValueError(f"Image dimensions differ: {reference.size} vs {actual.size}; no resizing allowed")
     diff = ImageChops.difference(reference.convert("RGB"), actual.convert("RGB"))
@@ -177,6 +172,7 @@ def compare_pixels(reference, actual, tolerance):
 
 
 def save_comparison(directory, actual_path, raw_reference_path, design, capture, tolerance):
+    from PIL import Image, ImageDraw
     with Image.open(actual_path) as source:
         actual = source.convert("RGBA")
     with Image.open(raw_reference_path) as source:
@@ -224,6 +220,7 @@ def save_comparison(directory, actual_path, raw_reference_path, design, capture,
 
 def crop_reference(path, design, scale):
     """Crop a declared row region from its painted scope, including sibling nodes."""
+    from PIL import Image
     region = design["region"]
     coordinates = [region["x"] * scale, region["y"] * scale,
                    (region["x"] + region["width"]) * scale,
@@ -304,6 +301,7 @@ def compare_layout(reference, actual):
 
 
 def save_layout(directory, design, capture, layout):
+    from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.load_default(size=18)
     small = ImageFont.load_default(size=14)
     with Image.open(directory / "reference.png") as source:
@@ -370,8 +368,8 @@ def bounded_float(value):
     return number
 
 
-def run():
-    parser = argparse.ArgumentParser(description=__doc__)
+def run(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(description=__doc__, prog=prog)
     parser.add_argument("--case", action="append", help="case ID; repeat to select multiple cases")
     parser.add_argument("--list", action="store_true", help="list the component catalog without rendering")
     parser.add_argument("--fig", type=Path, default=ROOT / "wireframes/taypeer.fig")
@@ -379,7 +377,7 @@ def run():
     parser.add_argument("--pixel-tolerance", type=int, default=0, choices=range(256), metavar="0..255")
     parser.add_argument("--max-changed-percent", type=bounded_float,
                         help="fail if changed pixels exceed this percentage; default is informational")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
     if catalog["schema_version"] != 2:
         raise ValueError("unsupported component catalog version")
@@ -392,6 +390,10 @@ def run():
     if selected - {c["id"] for c in cases}:
         parser.error("unknown case ID; use --list")
     cases = [c for c in cases if c["id"] in selected]
+    try:
+        import PIL
+    except ModuleNotFoundError as error:
+        raise RuntimeError("install Pillow from wireframes/requirements.txt") from error
     if sys.platform != "darwin":
         raise RuntimeError("component screenshots require the macOS Metal headless renderer")
     version = command(["openpencil", "--version"])
@@ -461,9 +463,13 @@ def run():
     return int(any(c["status"] == "failed" for c in report["cases"]))
 
 
-if __name__ == "__main__":
+def main(argv=None, *, prog=None):
     try:
-        sys.exit(run())
+        return run(argv, prog=prog)
     except (OSError, ValueError, RuntimeError, StopIteration) as error:
         print(f"component comparison: {error}", file=sys.stderr)
-        sys.exit(2)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

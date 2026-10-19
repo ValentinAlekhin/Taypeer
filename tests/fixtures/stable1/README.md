@@ -38,7 +38,7 @@ JSON фиксирует ID, поколения, поля, origins, истори�
 Из корня репозитория, только в новую директорию:
 
 ```sh
-rtk proxy sh scripts/create-compatibility-corpus.sh /private/tmp/taypeer-schema1-new
+rtk proxy python3 scripts/dev.py fixtures create-corpus /private/tmp/taypeer-schema1-new
 rtk cargo test --locked -p taypeer-core -p taypeer-document
 rtk cargo test --locked -p taypeer-services --lib managed::tests::corpus
 rtk cargo test --locked -p taypeer-runtime --lib worker::tests::compatibility

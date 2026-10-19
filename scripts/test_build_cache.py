@@ -1,4 +1,3 @@
-import importlib.util
 import contextlib
 import io
 import os
@@ -9,9 +8,7 @@ import unittest
 from unittest.mock import patch
 
 
-spec = importlib.util.spec_from_file_location("build_cache", Path(__file__).with_name("build-cache.py"))
-cache = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(cache)
+from taypeer_dev import cache
 
 
 class BuildCacheTests(unittest.TestCase):
@@ -85,6 +82,9 @@ class BuildCacheTests(unittest.TestCase):
             "check full", "check rust --package taypeer", "build desktop", "run desktop -- --help",
             "arch dev", "arch build", "design build", "design verify", "design export", "design publish",
             "android host", "android test --suite network", "android visual", "ui compare",
+            "android check-host", "android build-native debug", "setup macos-signing",
+            "fixtures create-corpus /tmp/new-public", "check power-cut --helper /tmp/helper --log-writes-source /tmp/source",
+            "spike gpui-android build", "spike android-compose build", "spike encrypted-sync build-android",
         )
         for command in commands:
             with self.subTest(command=command):
@@ -96,6 +96,8 @@ class BuildCacheTests(unittest.TestCase):
             "", "--help", "check", "build", "run", "check rust --help", "android test -h",
             "--dry-run check full", "--dry-run build desktop", "cache clean", "cache report", "cache check",
             "arch format", "design status", "android doctor", "ui compare --list",
+            "spike", "spike gpui-android", "spike android-compose build --help",
+            "spike encrypted-sync --help", "fixtures create-corpus --help", "android check-host --help",
         )
         for command in commands:
             with self.subTest(command=command):
@@ -111,6 +113,45 @@ class BuildCacheTests(unittest.TestCase):
         expected = sum(entry.lstat().st_blocks * 512 for entry in (path, path / "object", path / "symlink"))
         self.assertEqual(cache.directory_bytes(path), expected)
 
+    def test_size_skips_a_file_removed_between_listing_and_stat(self):
+        path = self.directory("cache")
+        vanished = path / "temporary-object"
+        vanished.write_bytes(b"temporary compiler output")
+        original_lstat = Path.lstat
+        expected = sum(original_lstat(entry).st_blocks * 512 for entry in (path, path / "object"))
+
+        def concurrent_lstat(entry):
+            if entry == vanished:
+                entry.unlink()
+                raise FileNotFoundError(str(entry))
+            return original_lstat(entry)
+
+        with patch.object(Path, "lstat", autospec=True, side_effect=concurrent_lstat):
+            self.assertEqual(cache.directory_bytes(path), expected)
+        self.assertFalse(vanished.exists())
+
+    def test_size_ignores_a_removed_walk_directory_but_reports_permission_errors(self):
+        path = self.directory("cache")
+        original_walk = cache.os.walk
+
+        def vanished_walk(*args, onerror, **kwargs):
+            onerror(FileNotFoundError("removed compiler directory"))
+            return original_walk(*args, onerror=onerror, **kwargs)
+
+        expected = cache.directory_bytes(path)
+        with patch.object(cache.os, "walk", side_effect=vanished_walk):
+            self.assertEqual(cache.directory_bytes(path), expected)
+
+        def denied_walk(*args, onerror, **kwargs):
+            onerror(PermissionError("cannot inspect cache directory"))
+
+        with patch.object(cache.os, "walk", side_effect=denied_walk):
+            with self.assertRaisesRegex(PermissionError, "cannot inspect"):
+                cache.directory_bytes(path)
+        with patch.object(Path, "lstat", side_effect=PermissionError("cannot stat cache entry")):
+            with self.assertRaisesRegex(PermissionError, "cannot stat"):
+                cache.directory_bytes(path)
+
     def test_cleanup_checks_every_candidate_before_removing_anything(self):
         first = self.directory("target/debug/incremental")
         self.directory(cache.OLD_BUILDS[0])
@@ -118,7 +159,7 @@ class BuildCacheTests(unittest.TestCase):
             subprocess.CompletedProcess([], 0, stdout=""),
             subprocess.CompletedProcess([], 0, stdout=(cache.OLD_BUILDS[0] + "/object\0").encode()),
         ]
-        with patch.object(cache.subprocess, "run", side_effect=results):
+        with patch.object(cache.Runner, "run", side_effect=results):
             with self.assertRaisesRegex(RuntimeError, "tracked"):
                 cache.remove_caches(self.root, ["target/debug/incremental", cache.OLD_BUILDS[0]])
         self.assertTrue(first.is_dir())
@@ -130,14 +171,14 @@ class BuildCacheTests(unittest.TestCase):
             subprocess.CompletedProcess([], 0, stdout=""),
             subprocess.CompletedProcess([], 0, stdout=b""),
         ]
-        with patch.object(cache.subprocess, "run", side_effect=results), contextlib.redirect_stdout(io.StringIO()):
+        with patch.object(cache.Runner, "run", side_effect=results), contextlib.redirect_stdout(io.StringIO()):
             cache.remove_caches(self.root, ["target/debug/incremental"])
         self.assertFalse(candidate.exists())
         self.assertTrue((preserved / "object").is_file())
 
     def test_active_build_refuses_cleanup_without_reading_git(self):
         candidate = self.directory("target/debug/incremental")
-        with patch.object(cache.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, stdout="1 cargo cargo check")) as run:
+        with patch.object(cache.Runner, "run", return_value=subprocess.CompletedProcess([], 0, stdout="1 cargo cargo check")) as run:
             with self.assertRaisesRegex(RuntimeError, "active"):
                 cache.remove_caches(self.root, ["target/debug/incremental"])
         self.assertEqual(run.call_count, 1)
@@ -145,14 +186,26 @@ class BuildCacheTests(unittest.TestCase):
 
     def test_default_report_is_read_only_and_budget_check_is_optional(self):
         candidate = self.directory("target/debug/incremental")
-        with patch.object(cache, "ROOT", self.root), patch.object(cache, "remove_caches") as remove:
-            with patch.object(cache.sys, "argv", ["build-cache.py"]), contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cache.main(), 0)
-            with patch.object(cache.sys, "argv", ["build-cache.py", "--check"]), patch.object(
-                cache, "directory_bytes", return_value=cache.LIMIT
+        runner = cache.Runner(root=self.root)
+        with patch.object(cache, "remove_caches") as remove:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cache.run(runner, "report"), 0)
+            with patch.object(
+                cache, "directory_bytes", return_value=cache.CACHE_LIMIT_BYTES
             ), contextlib.redirect_stdout(io.StringIO()):
-                self.assertEqual(cache.main(), 1)
+                self.assertEqual(cache.run(runner, "check"), 1)
             remove.assert_not_called()
+        self.assertTrue(candidate.is_dir())
+
+    def test_dry_run_does_not_scan_spawn_or_remove_caches(self):
+        candidate = self.directory("target/debug/incremental")
+        runner = cache.Runner(dry_run=True, root=self.root)
+        with patch.object(cache, "directory_bytes", side_effect=AssertionError("scanned caches")), patch.object(
+            cache.Runner, "run", side_effect=AssertionError("spawned process")
+        ), patch.object(cache.shutil, "rmtree", side_effect=AssertionError("removed cache")), contextlib.redirect_stdout(io.StringIO()):
+            for mode in ("report", "check", "clean"):
+                self.assertEqual(cache.run(runner, mode), 0)
+            cache.remove_caches(self.root, ["target/debug/incremental"], runner)
         self.assertTrue(candidate.is_dir())
 
 

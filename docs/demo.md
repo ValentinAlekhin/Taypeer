@@ -9,16 +9,16 @@
 Из корня репозитория на Apple Silicon Mac:
 
 ```sh
-rtk cargo run --locked -p taypeer
+rtk proxy python3 scripts/dev.py run desktop
 ```
 
 Для локального `.app` с постоянной dev-подписью сначала один раз создать сертификат:
 
 ```sh
-rtk proxy sh scripts/setup-macos-signing.sh
+rtk proxy python3 scripts/dev.py setup macos-signing
 ```
 
-Скрипт создаёт `Taypeer Local Development` в пользовательской связке ключей.
+Команда создаёт `Taypeer Local Development` в пользовательской связке ключей.
 Доверие ограничено подписью кода; закрытый ключ неэкспортируемый, разрешение
 использования получает `/usr/bin/codesign`, не все приложения. Временный ключ
 создаётся в закрытом каталоге и удаляется после импорта. Пароль связки ключей
@@ -28,11 +28,23 @@ rtk proxy sh scripts/setup-macos-signing.sh
 Затем для каждой сборки:
 
 ```sh
-rtk proxy sh scripts/build-macos.sh
-rtk open -n "target/Taypeer.app"
+rtk proxy python3 scripts/dev.py build macos
+rtk proxy python3 scripts/dev.py run macos
 ```
 
-Скрипт включает [иконку Taypeer](../wireframes/assets/taypeer-app-icon-v1.md)
+Оптимизированный локальный RC собирается тем же способом и с той же подписью:
+
+```sh
+rtk proxy python3 scripts/dev.py build macos --release
+```
+
+Оба режима заменяют `target/Taypeer.app`; выбранный Rust-профиль выводится после
+проверки подписи. Release-режим также создаёт `target/Taypeer-macos-arm64-rc.dmg`,
+ZIP и `target/Taypeer-macos-arm64-rc.SHA256SUMS`. В ресурсах приложения находится
+`BUILD.txt` с исходным commit, признаком незакоммиченных правок и профилем сборки.
+Release-режим не добавляет Developer ID или нотарификацию.
+
+Сборка включает [иконку Taypeer](../wireframes/assets/taypeer-app-icon-v1.md)
 и безоконный AppKit helper в `.app`. Производные файлы остаются в `target/`.
 Сборка требует macOS 15+ ARM64. Основной bundle и helper подписываются одним
 сертификатом с постоянными идентификаторами, затем подписи проверяются. Без
@@ -41,7 +53,7 @@ rtk open -n "target/Taypeer.app"
 Это локальная dev-подпись, не Developer ID и не нотарифицированный выпуск.
 
 Следующие сборки с тем же сертификатом сохраняют идентичность. Не удаляйте
-сертификат при пересборке. Прямой `cargo run` этот скрипт не подписывает:
+сертификат при пересборке. Запуск через `cargo run` не создаёт подписанный bundle:
 для ручной проверки используйте `target/Taypeer.app`. Основные credentials
 нового профиля не используют Keychain и не вызывают его запросы разрешений.
 
@@ -57,9 +69,11 @@ rtk open -n "target/Taypeer.app"
 В том числе на Ubuntu:
 
 ```sh
-rtk cargo run --locked -p taypeer --features ui-test-support -- --smoke-test
-rtk proxy sh scripts/check.sh
+rtk proxy python3 scripts/dev.py check desktop --suite smoke
 ```
+
+Для общей интеграции по [правилам выбора наборов](../.agents/skills/taypeer-dev/SKILL.md)
+используется `rtk proxy python3 scripts/dev.py check full`.
 
 [Smoke](../apps/taypeer/src/smoke.rs) проверяет создание, редактирование,
 историю, поиск, поколения сессий и восстановление черновика через Rust-сервис.

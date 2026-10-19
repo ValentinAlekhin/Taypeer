@@ -68,14 +68,16 @@ rtk cargo fmt --manifest-path spikes/encrypted-sync/Cargo.toml --check
 rtk cargo clippy --manifest-path spikes/encrypted-sync/Cargo.toml --features network --all-targets --locked -- -D warnings
 rtk cargo run --manifest-path spikes/encrypted-sync/Cargo.toml --locked --release
 rtk cargo run --manifest-path spikes/encrypted-sync/Cargo.toml --bin memory-probe --locked --release
-rtk sh scripts/check.sh
+rtk proxy python3 scripts/dev.py check full
 ```
 
 `network` запускает настоящие отдельные QUIC-процессы и локальный self-signed relay,
 ему нужен доступ к loopback. Без feature сетевые тесты не выполняются. Обычный
 `cargo run` калибрует цели 0,5/1/5 секунд. `memory-probe` возвращает **2** при
 обнаружении незатёртого canary Automerge — это сохранённый отрицательный результат,
-не команда с ожидаемым успехом. Основной `scripts/check.sh` spike не запускает.
+не команда с ожидаемым успехом. Основной `check full` spike не запускает.
+Старые shell-команды и source hashes в исторических отчётах относятся к их
+исходным снимкам; текущая сборочная логика перенесена в Python CLI.
 
 ## Android ARM64 emulator
 
@@ -88,7 +90,7 @@ rtk sh scripts/check.sh
 ```sh
 export ANDROID_SDK_ROOT=/tmp/pass2p-android-sdk
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
-rtk sh spikes/encrypted-sync/scripts/build-android.sh
+rtk proxy python3 scripts/dev.py spike encrypted-sync build-android
 rtk proxy python3 spikes/encrypted-sync/scripts/android-check.py \
   --build-json spikes/encrypted-sync/target/android-harness/build.json \
   --adb "$ANDROID_SDK_ROOT/platform-tools/adb" --serial emulator-5554 \

@@ -30,7 +30,7 @@ SDK по умолчанию — `apps/taypeer-android/.tools/android-sdk`, AVD �
 должен быть доступен запуску; ограниченный sandbox может блокировать его.
 Перезапускать общий adb server для обхода этого ограничения не требуется.
 
-`host` запускает существующий `check.sh`: тесты QA-утилиты, JVM-тесты, lint,
+`host` вызывает Python-рецепт `android check-host`: тесты QA-утилиты, JVM-тесты, lint,
 сборку debug APK/bindings, проверку ARM64 ELF/ZIP 16-КиБ выравнивания.
 `--skip-build` у последующих команд применим после успешной сборки текущего
 кода. SHA-256 приложения и test APK сохраняется с результатом каждого serial.
@@ -235,13 +235,13 @@ PNG/capture profiles, relay log и optional pixel diffs.
 и terminal instrumentation. Нулевой набор, crash, timeout и незавершённый запуск
 дают ошибку. При timeout останавливается instrumentation этого запуска.
 
-Проверка утилиты без SDK/эмулятора входит в Android `check.sh`:
+Проверка утилиты без SDK/эмулятора входит в `android check-host`:
 
 ```sh
 rtk proxy python3 -m unittest discover -s apps/taypeer-android -p test_qa.py
 ```
 
-`check.sh` и `qa.py` используют одинаковый `ANDROID_USER_HOME` (по умолчанию
+`android check-host` и `qa.py` используют одинаковый `ANDROID_USER_HOME` (по умолчанию
 `apps/taypeer-android/.tools/android-user`), включая локальный debug signing key.
 Для установленного APK с другим debug key сначала явно согласуется тот же
 тестовый ключ или отдельно выбирается чистый AVD; runner не удаляет приложение

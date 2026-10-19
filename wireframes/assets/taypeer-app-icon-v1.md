@@ -7,9 +7,10 @@ PNG, 1254 × 1254, с альфа-каналом. Два серебристых �
 
 Создано встроенным инструментом `image_gen` (без CLI/API fallback).
 Изображение просмотрено; размеры и наличие альфа-канала проверены через `sips`.
-Подключён к macOS `.app`: [скрипт упаковки](../../scripts/build-macos-icon.sh)
+Подключён к macOS `.app`: `python3 scripts/dev.py build macos-icon`
+в [модуле упаковки](../../scripts/taypeer_dev/macos.py)
 создаёт `.icns` с размерами 16, 32, 128, 256 и 512 pt в масштабах 1× и 2×.
-[Сборка приложения](../../scripts/build-macos.sh) включает его в ресурсы;
+[Сборка приложения](../../scripts/taypeer_dev/macos.py) через `build macos` включает его в ресурсы;
 [Info.plist](../../apps/taypeer/Info.plist) задаёт иконку для macOS.
 Производные файлы находятся в `target/` и не коммитятся. Android пока не подключён.
 FIG не изменён.

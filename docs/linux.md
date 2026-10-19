@@ -39,7 +39,7 @@ IBM Plex, Noto Sans и emoji как дополнительные системн�
 отзыв, восстановление приглашения и повтор неверного пароля; черновик при
 блокировке, поздние ответы, EOF, сон/возобновление; владение буфером, чувствительная
 отметка, таймеры и сохранение чужого копирования. Запускаются общие Rust UI
-сценарии, `sh scripts/check.sh`, сборка Nix и проверка упакованного worker.
+сценарии, `python3 scripts/dev.py check full`, сборка Nix и проверка упакованного worker.
 На реальном niri desktop отдельно проверяются ввод, диалоги, тема, масштаб,
 буфер и системная блокировка. Общие пробелы UI принадлежат
 [desktop roadmap](roadmap.md#desktop-незавершённые-функции), условия приёмки —
@@ -48,11 +48,11 @@ IBM Plex, Noto Sans и emoji как дополнительные системн�
 ## Сборка и запуск
 
 ```sh
-nix build path:.#taypeer
-nix run path:.# -- --profile /tmp/taypeer-public-profile
+python3 scripts/dev.py build linux
+python3 scripts/dev.py run linux -- --profile /tmp/taypeer-public-profile
 nix develop path:.
-sh scripts/check.sh
-sh scripts/check-linux-package.sh result
+python3 scripts/dev.py check full
+python3 scripts/dev.py check linux-package result
 TAYPEER_PUBLIC_PORTABLE_WORKER="$PWD/result/bin/taypeer" cargo test -p taypeer-runtime host::portable_tests --locked -- --test-threads=1
 ```
 

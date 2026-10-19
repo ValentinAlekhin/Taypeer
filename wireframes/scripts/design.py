@@ -2,6 +2,7 @@
 """Build, inspect, export and safely replace the local Taypeer design artifact."""
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import sys
 import tempfile
 import tomllib
 import urllib.request
+from functools import lru_cache
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +28,14 @@ DESIGN_ROLES = {
     'dim': 'disabled', 'primary': 'primary', 'onPrimary': 'on_primary',
     'danger': 'danger', 'warning': 'warning', 'success': 'success', 'focus': 'focus',
 }
+
+
+@lru_cache(maxsize=1)
+def verification():
+    spec = importlib.util.spec_from_file_location('_taypeer_design_verify', Path(__file__).with_name('verify.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def design_palettes(path=PALETTE):
@@ -173,7 +183,7 @@ def assert_publish_safe(*, current_file, expected_file, current_scene, live_scen
 
 
 def publish(document_id):
-    from verify import verify
+    verify = verification().verify
     manifest = check_candidate()
     report = verify(CANDIDATE, BUILD, run_cli)
     if not report['ok']:
@@ -209,8 +219,8 @@ def publish(document_id):
                       'next': 'Reload this saved file in OpenPencil before any app save.'}, ensure_ascii=False))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv=None, *, prog=None):
+    parser = argparse.ArgumentParser(description=__doc__, prog=prog)
     sub = parser.add_subparsers(dest='command', required=True)
     sub.add_parser('build', help='Create build/taypeer.fig; leave the delivered FIG untouched')
     for name in ['verify', 'export']:
@@ -219,11 +229,11 @@ def main():
     item = sub.add_parser('publish', help='Validate and replace the FIG after checking disk and live document')
     item.add_argument('--document-id', required=True, help='Obtain from openpencil documents --json')
     sub.add_parser('status', help='Report saved artifact, baseline and candidate hashes')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.command == 'build':
         build()
     elif args.command in ['verify', 'export']:
-        from verify import verify, export
+        verify, export = verification().verify, verification().export
         if not args.published:
             check_candidate()
         target = FIG if args.published else CANDIDATE
@@ -244,11 +254,16 @@ def main():
                 'baseline': json.loads(STATE.read_text()) if STATE.exists() else None,
                 'candidate': json.loads(MANIFEST.read_text()) if MANIFEST.exists() else None}
         print(json.dumps(data, ensure_ascii=False, indent=2))
+    return 0
+
+
+def run(argv=None, *, prog=None):
+    try:
+        return main(argv, prog=prog)
+    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
+        print(f'Error: {error}', file=sys.stderr)
+        return 1
 
 
 if __name__ == '__main__':
-    try:
-        main()
-    except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as error:
-        print(f'Error: {error}', file=sys.stderr)
-        raise SystemExit(1)
+    sys.exit(run())

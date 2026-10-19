@@ -9,7 +9,7 @@ The examples run from the repository root. The CLI resolves the checkout from
 its own path, so an absolute script path also works from another directory.
 On the owner's machine use `rtk proxy python3 …`. Bare invocation and `--help`
 show help without running work. Put global `--dry-run` before the command to
-inspect its subprocesses without executing them or requiring their tools:
+inspect processes and filesystem operations without executing them or requiring their tools:
 
 ```sh
 rtk proxy python3 scripts/dev.py --dry-run check full
@@ -18,6 +18,8 @@ rtk proxy python3 scripts/dev.py --dry-run check full
 Choose checks explicitly from the changed behavior. There is no automatic Git
 change detector and no default full run. Apply the architecture skill before
 changes; use the Rust, design and platform QA skills when their scope applies.
+The entry point calls modules in [`scripts/taypeer_dev/`](../../../scripts/taypeer_dev/).
+Project shell recipes have been migrated; generated Gradle wrappers remain.
 
 ## Choose checks
 
@@ -46,7 +48,8 @@ changes select the relevant rows; combine them when a task spans areas.
 Documentation or FIG edits alone do not require a full run. The full check
 retains the common architecture/docs/tools/Rust/fuzz/desktop/release/smoke
 checks; Android, OpenPencil, privileged security stands and native acceptance
-remain explicit. `sh scripts/check.sh` is a compatibility entry for `check full`.
+remain explicit. Historical reports retain commands from their original snapshots;
+use the Python CLI for the current checkout.
 Report the selected suites, results and remaining acceptance gaps. A successful
 build, smoke or emulator suite does not establish native or security acceptance.
 
@@ -57,6 +60,8 @@ rtk proxy python3 scripts/dev.py build desktop
 rtk proxy python3 scripts/dev.py build desktop --release
 rtk proxy python3 scripts/dev.py run desktop -- --profile /tmp/taypeer-public-profile
 rtk proxy python3 scripts/dev.py build macos
+rtk proxy python3 scripts/dev.py build macos --release
+rtk proxy python3 scripts/dev.py build macos-icon
 rtk proxy python3 scripts/dev.py run macos
 rtk proxy python3 scripts/dev.py build linux
 rtk proxy python3 scripts/dev.py run linux
@@ -64,14 +69,20 @@ rtk proxy python3 scripts/dev.py run linux
 
 `desktop` uses Cargo; `build macos` creates the signed development bundle and
 requires an existing local signing identity; `run macos` opens that built bundle.
+`--release` also packages the local RC as DMG/ZIP with checksums; `macos-icon`
+generates only the iconset and ICNS in `target/`.
 `linux` uses the Nix package. See
 [macOS runbook](../../../docs/demo.md) and [Linux runbook](../../../docs/linux.md)
 for platform requirements. Running the application can use the ordinary user
 profile; pass an explicit public test profile when testing synthetic data.
 
 `arch dev`, `arch build` and `arch format` wrap the pinned pnpm commands.
-`design …`, `android …` and `ui compare …` forward to their existing workflow
+`design …`, Android QA and `ui compare …` call their existing Python workflow
 owners; use their `--help` and retain their arguments and safety guards.
+`android check-host [-- GRADLE_ARGS]` runs host tests, APK builds and packaging
+checks without creating a QA evidence session. Gradle calls
+`android build-native debug|release` for variant-specific Rust and bindings.
+`android host` adds the existing QA evidence lifecycle around the host recipe.
 Android still requires explicit `--serial`/`--avd`; the CLI does not grant
 `--authorize-public-biometry` or select a device on the agent's behalf.
 Design publication still needs the live document ID and manual-edit checks.
@@ -84,9 +95,14 @@ coordinator runs `cache clean`, after stopping builds and QA and preventing
 new ones until cleanup finishes. Keep the shared `target/`; do not create
 per-agent Cargo output directories.
 
-The CLI does not automatically install dependencies, create signing identities,
-generate frozen fixtures or run privileged power-cut tests. These remain explicit
-scripts: [signing setup](../../../scripts/setup-macos-signing.sh),
-[PUBLIC corpus generation](../../../scripts/create-compatibility-corpus.sh) and
-[power-cut stand](../../../scripts/check-power-cut.sh). Follow their prerequisites;
-never make them implicit preparation for checks or ordinary builds.
+Special operations remain explicit:
+
+- `setup macos-signing` installs the local signing identity; see the [macOS runbook](../../../docs/demo.md).
+- `fixtures create-corpus OUTPUT` generates PUBLIC fixtures into a new directory; frozen fixtures are never overwritten.
+- `check power-cut --helper ABS --log-writes-source ABS` runs the privileged Linux replay stand; follow its [prerequisites](../../../docs/power-cut.md).
+- `spike gpui-android build`, `spike android-compose build [-- GRADLE_ARGS]` and `spike encrypted-sync build-android` build the isolated research stands; their own acceptance rules still apply.
+
+The CLI does not install dependencies automatically. Never make signing setup,
+fixture generation or privileged stands implicit preparation for ordinary checks
+or builds. Historical report commands and source hashes describe their original
+snapshots and are not rewritten as evidence of the migration.

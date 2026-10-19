@@ -249,10 +249,11 @@ def run_instrumentation(command: list[str], *, env: dict[str, str], timeout: int
 
 def environment() -> dict[str, str]:
     env = os.environ.copy()
-    env.setdefault("ANDROID_HOME", str(PROJECT / ".tools/android-sdk"))
-    env.setdefault("ANDROID_AVD_HOME", str(PROJECT / ".tools/avd"))
-    env.setdefault("ANDROID_USER_HOME", str(PROJECT / ".tools/android-user"))
-    env.setdefault("GRADLE_USER_HOME", str(PROJECT / ".tools/gradle-cache"))
+    for name, directory in (("ANDROID_HOME", "android-sdk"), ("ANDROID_AVD_HOME", "avd"),
+                            ("ANDROID_USER_HOME", "android-user"), ("GRADLE_USER_HOME", "gradle-cache")):
+        if not env.get(name):
+            env[name] = str(PROJECT / ".tools" / directory)
+    env["TAYPEER_PYTHON"] = sys.executable
     return env
 
 
@@ -614,8 +615,18 @@ def network_arguments(env: dict[str, str], serial: str, classes: list[str], outp
 
 def build(env: dict[str, str], output: Path, timeout: int, *, coverage: bool = False):
     print("Building Rust/bindings, JVM tests, lint, APKs and checking ARM64 16-KiB packaging", flush=True)
-    run(["sh", "check.sh"] + (["-PqaCoverage=true"] if coverage else []),
-        env=env, timeout=timeout, log=output / "host.log")
+    scripts = str(REPOSITORY / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from taypeer_dev.android import check_host
+    from taypeer_dev.runner import Runner, TaskError
+
+    runner = Runner(root=REPOSITORY, env=env, deadline=time.monotonic() + timeout,
+                    log=output / "host.log")
+    try:
+        check_host(runner, ["-PqaCoverage=true"] if coverage else [])
+    except TaskError as error:
+        raise QaError(str(error)) from error
     reports = PROJECT / "app/build/reports"
     if reports.exists():
         shutil.copytree(reports, output / "host-reports")
@@ -931,8 +942,8 @@ def target(env: dict[str, str], serial: str, args, output: Path, *, folder_name:
     return success
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+def _main(argv=None, *, prog=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, prog=prog)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor", help="Read-only SDK/JDK/emulator inventory")
     for name in ("host", "test", "visual"):
@@ -958,7 +969,7 @@ def main() -> int:
             command.add_argument("--baseline", type=Path, help="Reviewed device-profile directory with environment.json and per-case PNGs")
             command.add_argument("--pixel-tolerance", type=int, default=0, choices=range(256), metavar="0..255")
             command.add_argument("--max-difference", type=float, default=0.0, help="Allowed changed pixel fraction 0..1 (default exact)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     env = environment()
     if args.command == "visual":
         require_pillow()
@@ -1011,9 +1022,13 @@ def main() -> int:
         (output / "summary.json").write_text(json.dumps(status, indent=2) + "\n")
 
 
-if __name__ == "__main__":
+def main(argv=None, *, prog=None) -> int:
     try:
-        sys.exit(main())
+        return _main(argv, prog=prog)
     except (QaError, subprocess.TimeoutExpired, OSError) as error:
         print(f"QA failed: {error}", file=sys.stderr)
-        sys.exit(1)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

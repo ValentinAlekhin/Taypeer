@@ -26,19 +26,21 @@ sdkmanager --sdk_root="$ANDROID_HOME" --licenses
 sdkmanager --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018'
 rustup toolchain install 1.97.1 --profile minimal
 rustup target add --toolchain 1.97.1 aarch64-linux-android
-sh build.sh
+python3 ../../scripts/dev.py spike android-compose build
 ```
 
 SDK-лицензии подтверждаются человеком; скрипт их автоматически не принимает.
 Можно использовать существующие `ANDROID_HOME`, `JAVA_HOME`, `GRADLE_USER_HOME`.
 В сессии с RTK перед командами используется `rtk proxy`.
 
-`build.sh` проверяет Rust, генерирует Kotlin из только что собранной host-библиотеки,
+Команда проверяет Rust, генерирует Kotlin из только что собранной host-библиотеки,
 собирает ARM64 `.so`, копирует её в jniLibs, собирает APK приложения и тестов,
 запускает lint и проверяет упаковку библиотек. Генерируемые Kotlin, SDK/NDK,
 кэш Gradle, `.so`, APK и debug-ключи не включаются в Git.
-После изменения Rust используйте этот скрипт, а не только Gradle: прямой запуск
+После изменения Rust используйте эту команду, а не только Gradle: прямой запуск
 Gradle не обновляет UniFFI-привязки и `.so`.
+Сборочная логика перенесена в Python; старые shell-команды и source hashes в
+датированных отчётах описывают исходные снимки и сохраняются без изменений.
 
 Артефакты:
 
@@ -55,7 +57,7 @@ Gradle не обновляет UniFFI-привязки и `.so`.
 
 ```sh
 "$ANDROID_HOME/platform-tools/adb" devices -l
-sh build.sh :app:connectedDebugAndroidTest
+python3 ../../scripts/dev.py spike android-compose build -- :app:connectedDebugAndroidTest
 ```
 
 Команда устанавливает приложение и тестовый APK на доступные устройства.

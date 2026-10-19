@@ -36,10 +36,11 @@
 
 Генераторы находятся в [service corpus](../../../crates/taypeer-services/src/managed/tests/corpus.rs)
 и [document corpus](../../../crates/taypeer-document/src/tests/corpus.rs). Из корня
-репозитория, только в новую директорию:
+репозитория, только в новую директорию. Текущий генератор создаёт
+[корпус схемы 1](../stable1/README.md), а не повторяет исторический dev7:
 
 ```sh
-rtk proxy sh scripts/create-compatibility-corpus.sh /private/tmp/taypeer-dev7-new
+rtk proxy python3 scripts/dev.py fixtures create-corpus /private/tmp/taypeer-schema1-new
 rtk cargo test --locked -p taypeer-core -p taypeer-document
 rtk cargo test --locked -p taypeer-services --lib managed::tests::corpus
 rtk cargo test --locked -p taypeer-runtime --lib worker::tests::compatibility

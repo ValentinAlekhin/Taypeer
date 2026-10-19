@@ -98,7 +98,8 @@ reader, затем публикует новую рабочую копию бе�
 Требуются Rust из корневого `rust-toolchain.toml`, target `aarch64-linux-android`,
 JDK 17, SDK platform 35, build-tools 35.0.0, NDK 27.2.12479018.
 Версии Gradle/AGP/Kotlin/UniFFI взяты из принятого Compose-spike. Wrapper проверяет
-SHA-256 дистрибутива Gradle. Исторический spike не изменяется.
+SHA-256 дистрибутива Gradle. Исторические отчёты spike сохраняют исходные команды;
+актуальные сборочные команды перенесены в Python CLI.
 
 JNA обновлена отдельно до 5.17.0: 5.16.0 проходит ELF/ZIP-проверку выравнивания,
 но падает в `JNI_OnLoad` на API 36 с 16-КиБ страницами. Исправление описано
@@ -107,13 +108,14 @@ JNA обновлена отдельно до 5.17.0: 5.16.0 проходит ELF
 ```sh
 rtk proxy rustup target add aarch64-linux-android
 rtk proxy python3 -m pip install -r apps/taypeer-android/requirements-qa.txt
-rtk proxy sh apps/taypeer-android/check.sh
+rtk proxy python3 scripts/dev.py android check-host
 ```
 
 `ANDROID_HOME` задаёт установленный SDK; по умолчанию используется `.tools/android-sdk`
 в этом проекте. `GRADLE_USER_HOME` по умолчанию также локален `.tools/`.
 Variant build собирает Rust, генерирует Kotlin тем же UniFFI 0.29.4 и собирает
-ARM64 библиотеку. Debug/release имеют отдельные bindings/JNI directories;
+ARM64 библиотеку. Gradle вызывает `android build-native debug|release` для своего варианта.
+Debug/release имеют отдельные bindings/JNI directories;
 debug включает ограниченный test-support hook для локального TLS fixture,
 release использует Rust release profile без этого feature. Cargo использует
 общий lockfile. Генерируемые bindings, `.so`, SDK, кеши и APK игнорируются Git.
@@ -130,7 +132,7 @@ JVM-сценарии проверяют QR decoder/frame analysis; платфо�
 - `app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk`
 - `app/build/reports/lint-results-debug.html`
 
-Проверка ELF всех `.so` и `zipalign -P 16` входит в `check.sh`. Выравнивание файла
+Проверка ELF всех `.so` и `zipalign -P 16` входит в `android check-host`. Выравнивание файла
 не заменяет запуск на 16-КиБ образе.
 
 Для запуска instrumentation на уже запущенном ARM64 AVD:

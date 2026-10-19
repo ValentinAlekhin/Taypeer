@@ -197,7 +197,10 @@ for (variant in listOf("debug", "release")) {
     val capitalized = variant.replaceFirstChar { it.uppercase() }
     val nativeBuild = tasks.register<Exec>("nativeBuild$capitalized") {
         workingDir(rootDir)
-        commandLine("sh", "build-native.sh", variant)
+        val python = providers.environmentVariable("TAYPEER_PYTHON").orElse("python3")
+        environment("TAYPEER_GRADLE_NATIVE_CALLBACK", "1")
+        commandLine(python.get(), rootProject.file("../../scripts/dev.py").absolutePath,
+            "android", "build-native", variant)
         // Cargo owns dependency tracking; keep debug test capabilities out of release outputs.
         outputs.upToDateWhen { false }
         outputs.dir(layout.buildDirectory.dir("generated/uniffi/$variant"))

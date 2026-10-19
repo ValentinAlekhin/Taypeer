@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import dev
+from taypeer_dev import cli as dev, config, integrations, runner as execution
 
 
 class DevTests(unittest.TestCase):
@@ -21,10 +21,10 @@ class DevTests(unittest.TestCase):
         return status, output.getvalue()
 
     def test_help_and_dry_run_need_no_tools_or_artifacts(self):
-        with patch.object(dev.subprocess, "run", side_effect=AssertionError("spawned a process")), patch.object(
-            dev.shutil, "which", side_effect=AssertionError("probed tools")
+        with patch.object(execution.subprocess, "Popen", side_effect=AssertionError("spawned a process")), patch.object(
+            execution.shutil, "which", side_effect=AssertionError("probed tools")
         ):
-            for args in ((), ("check",), ("build",), ("run",), ("arch",), ("cache",), ("design",), ("android",), ("ui",)):
+            for args in ((), ("check",), ("build",), ("run",), ("arch",), ("cache",), ("design",), ("android",), ("ui",), ("setup",), ("fixtures",), ("spike",)):
                 with self.subTest(args=args):
                     status, output = self.invoke(*args)
                     self.assertEqual(status, 0)
@@ -34,6 +34,13 @@ class DevTests(unittest.TestCase):
                 ("run", "macos"), ("run", "linux"), ("cache", "clean"),
                 ("design", "publish", "--document-id", "PUBLIC"),
                 ("android", "test", "--serial", "emulator-5554"),
+                ("build", "macos-icon"), ("setup", "macos-signing"),
+                ("fixtures", "create-corpus", "PUBLIC-corpus"),
+                ("check", "power-cut", "--helper", "/PUBLIC/helper", "--log-writes-source", "/PUBLIC/source"),
+                ("spike", "gpui-android", "build"), ("spike", "android-compose", "build"),
+                ("spike", "encrypted-sync", "build-android"),
+                ("android", "build-native", "debug"), ("android", "build-native", "release"),
+                ("android", "check-host"),
             ):
                 with self.subTest(args=args):
                     status, output = self.invoke("--dry-run", *args)
@@ -55,7 +62,7 @@ class DevTests(unittest.TestCase):
             "cargo test -p taypeer --lib --all-features --locked",
             "--features component-rendering --test components --locked",
             "RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps --locked",
-            "cargo build --workspace --release --locked", "--smoke-test", "scripts/build-cache.py",
+            "cargo build --workspace --release --locked", "--smoke-test", "Report allocated build-cache sizes",
         ):
             with self.subTest(expected=expected):
                 self.assertIn(expected, output)
@@ -63,33 +70,63 @@ class DevTests(unittest.TestCase):
             self.assertIn("--features ui-test-support --test ui --locked -- --test-threads=1", output)
         self.assertNotIn("qa.py", output)
         self.assertNotIn("design.py", output)
+        self.assertNotIn(".sh", output)
+
+    def test_macos_release_selects_the_signed_release_bundle(self):
+        status, output = self.invoke("--dry-run", "build", "macos", "--release")
+        self.assertEqual(status, 0)
+        self.assertIn("cargo build --locked -p taypeer --release", output)
+        self.assertIn("hdiutil", output)
+        status, output = self.invoke("--dry-run", "build", "macos")
+        self.assertEqual(status, 0)
+        self.assertNotIn("--release", output)
 
     def test_unknown_owned_options_fail(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
             dev.main(["check", "docs", "--package", "taypeer"])
         self.assertEqual(raised.exception.code, 2)
 
+    def test_android_help_lists_both_backend_and_qa_commands(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as raised:
+            dev.main(["android", "--help"])
+        self.assertEqual(raised.exception.code, 0)
+        for command in ("build-native", "check-host", "doctor", "host", "test", "visual"):
+            self.assertIn(command, output.getvalue())
+
     def test_forwarding_preserves_owner_help_options_and_arguments(self):
-        with patch.object(dev.shutil, "which", return_value=sys.executable), patch.object(
-            dev.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)
-        ) as run:
-            for args, script, tail in (
-                (["design", "verify", "--help"], "wireframes/scripts/design.py", ["verify", "--help"]),
-                (["android", "test", "--serial", "emulator-5554", "--suite", "network"], "apps/taypeer-android/qa.py", ["test", "--serial", "emulator-5554", "--suite", "network"]),
-                (["ui", "compare", "--case", "entry-row-title-rest"], ".agents/skills/taypeer-ui-testing/scripts/compare-components.py", ["--case", "entry-row-title-rest"]),
+        with patch.object(integrations, "run_owner", return_value=0) as run:
+            for args, owner, tail in (
+                (["design", "verify", "--help"], "design", ["verify", "--help"]),
+                (["android", "test", "--serial", "emulator-5554", "--suite", "network"], "android", ["test", "--serial", "emulator-5554", "--suite", "network"]),
+                (["ui", "compare", "--case", "entry-row-title-rest"], "ui", ["--case", "entry-row-title-rest"]),
             ):
                 with self.subTest(args=args):
                     self.assertEqual(self.invoke(*args)[0], 0)
-                    self.assertEqual(run.call_args.args[0], [sys.executable, script, *tail])
-                    self.assertEqual(run.call_args.kwargs["cwd"], dev.ROOT)
+                    self.assertEqual(run.call_args.args[1:], (owner, tail))
+                    self.assertEqual(run.call_args.args[0].root, config.ROOT)
 
     def test_child_failure_signal_and_interrupt_are_reported(self):
-        with patch.object(dev.shutil, "which", return_value="cargo"), patch.object(dev.subprocess, "run") as run:
+        with patch.object(execution.Runner, "run") as run:
             for returncode, expected in ((7, 7), (-15, 143)):
-                run.return_value = subprocess.CompletedProcess([], returncode)
+                run.side_effect = execution.TaskError("PUBLIC failed command", execution.exit_status(returncode))
                 self.assertEqual(self.invoke("build", "desktop")[0], expected)
             run.side_effect = KeyboardInterrupt
             self.assertEqual(self.invoke("build", "desktop")[0], 130)
+
+    def test_only_gradle_native_callback_inherits_process_group(self):
+        with patch.object(dev, "dispatch") as dispatch:
+            for marker, arguments, expected in (
+                ("", ("android", "build-native", "debug"), False),
+                ("1", ("android", "build-native", "release"), True),
+                ("1", ("build", "desktop"), False),
+            ):
+                with self.subTest(marker=marker, arguments=arguments), patch.dict(
+                    os.environ, {config.INHERIT_PROCESS_GROUP_ENV: marker}
+                ):
+                    dispatch.return_value = None
+                    self.assertEqual(self.invoke(*arguments)[0], 0)
+                    self.assertEqual(dispatch.call_args.args[0].inherit_process_group, expected)
 
 
 class DevProcessTests(unittest.TestCase):
@@ -98,8 +135,9 @@ class DevProcessTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         (self.root / "scripts").mkdir()
-        for script in ("dev.py", "check.sh"):
-            shutil.copyfile(dev.ROOT / "scripts" / script, self.root / "scripts" / script)
+        shutil.copyfile(config.ROOT / "scripts/dev.py", self.root / "scripts/dev.py")
+        shutil.copytree(config.ROOT / "scripts/taypeer_dev", self.root / "scripts/taypeer_dev",
+                        ignore=shutil.ignore_patterns("__pycache__"))
         self.bin = self.root / "bin"
         self.bin.mkdir()
         self.log = self.root / "calls.jsonl"
@@ -159,24 +197,13 @@ sys.exit(9 if os.environ.get('DEV_TEST_FAIL') == sys.argv[1] else 0)
         self.assertEqual(self.calls()[0]["args"], ["run", "--locked", "-p", "taypeer", "--", "--profile", profile])
         self.assertFalse((self.root / "SHOULD_NOT_EXIST").exists())
 
-    def test_missing_tools_fail_and_legacy_wrapper_preserves_usage(self):
+    def test_missing_tools_fail_and_full_stops_at_first_gate(self):
         (self.bin / "cargo").unlink()
         result = self.invoke("build", "desktop")
         self.assertEqual(result.returncode, 127)
         self.assertIn("command not found: cargo", result.stderr)
-        result = subprocess.run(
-            ["/bin/sh", str(self.root / "scripts/check.sh"), "docs"],
-            cwd=self.bin, env=self.env, capture_output=True, text=True,
-        )
-        self.assertEqual(result.returncode, 2)
-        # Stop the compatibility entry at its first external step, without a real build.
-        (self.bin / "python3").symlink_to(sys.executable)
-        (self.bin / "dirname").symlink_to(shutil.which("dirname"))
         self.env["DEV_TEST_FAIL"] = "arch:check"
-        result = subprocess.run(
-            ["/bin/sh", str(self.root / "scripts/check.sh")],
-            cwd=self.bin, env=self.env, capture_output=True, text=True,
-        )
+        result = self.invoke("check", "full")
         self.assertEqual(result.returncode, 9, result.stderr)
         self.assertEqual(self.calls()[0]["args"], ["arch:check"])
 
