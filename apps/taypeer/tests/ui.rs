@@ -191,10 +191,9 @@ mod desktop {
             }
             assert_eq!(observed_input(window, id).focused(), Some(true));
             if !id.contains("password") {
-                assert_eq!(
-                    observed_input(window, id).value(),
-                    Some(value),
-                    "public input: {id}"
+                assert!(
+                    observed_input(window, id).value() == Some(value),
+                    "input did not accept the expected text: {id}"
                 );
             }
         });
