@@ -231,10 +231,23 @@ pub(super) fn explicit_image_downloads_report_outcomes_and_revoke_late_results()
         "field-ui.image_url_label",
         &format!("{}/slow.png", server.url),
     );
-    click(&mut app, "dialog-confirm");
-    app.wait("real HTTP request is in flight before lock", |_, _| {
-        server.slow_started.load(Ordering::Relaxed)
+    app.wait_idle();
+    wait_for_stable_control(&mut app, "dialog-confirm");
+    app.step("start a real image request before access revocation");
+    app.update(|window, cx| {
+        assert_ne!(window.find("dialog-confirm").disabled(), Some(true));
+        window.click("dialog-confirm", cx);
     });
+    // The deterministic GPUI executor runs ticket.wait synchronously; pumping here would
+    // wait for the HTTP timeout before the test could deliver its system lock event.
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !server.slow_started.load(Ordering::Relaxed) {
+        assert!(
+            Instant::now() < deadline,
+            "real HTTP request must start before access revocation"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
     app.system_lock();
     app.wait("lock removes image form and editor", |window, _| {
         window.try_find("unlock").is_some()
