@@ -20,6 +20,22 @@ use taypeer_runtime::Command;
 use zeroize::Zeroizing;
 mod alternatives;
 
+fn move_entry_item(
+    store: Entity<WorkspaceStore>,
+    destination: Option<Destination>,
+    disabled: bool,
+) -> PopupMenuItem {
+    PopupMenuItem::new(tr("ui.move_entry"))
+        .disabled(disabled || destination.is_none())
+        .on_click(move |_, window, cx| {
+            if let Some(destination) = &destination {
+                store.update(cx, |store, cx| {
+                    store.navigate(destination.clone(), window, cx)
+                });
+            }
+        })
+}
+
 #[derive(Default)]
 struct ValueSource {
     attribute: Option<taypeer_core::AttributeId>,
@@ -721,6 +737,17 @@ impl Render for Inspector {
             .map(|e| e.content.title.clone())
             .unwrap_or_else(|| tr("new_title").to_string());
         let menu_store = self.store.clone();
+        let move_destination = entry.as_ref().and_then(|entry| {
+            store
+                .state()
+                .database
+                .clone()
+                .map(|database| Destination::MoveEntry {
+                    database,
+                    epoch: store.secret_epoch(),
+                    entry: entry.id.clone(),
+                })
+        });
         let menu_inspector = cx.entity().downgrade();
         let snapshot = self.snapshot.is_some();
         let password_shown = self
@@ -917,6 +944,12 @@ impl Render for Inspector {
                                             menu
                                         },
                                     )
+                                    .separator()
+                                    .item(move_entry_item(
+                                        menu_store.clone(),
+                                        move_destination.clone(),
+                                        !writable || busy,
+                                    ))
                                 } else {
                                     let delete = menu_store.clone();
                                     let reveal = menu_inspector.clone();
@@ -952,6 +985,11 @@ impl Render for Inspector {
                                         menu
                                     })
                                     .separator()
+                                    .item(move_entry_item(
+                                        menu_store.clone(),
+                                        move_destination.clone(),
+                                        !writable || snapshot || busy,
+                                    ))
                                     .item(
                                         PopupMenuItem::new(tr("ui.delete_entry"))
                                             .disabled(!writable || snapshot)

@@ -1397,12 +1397,21 @@ mod desktop {
         include!("ui/group_icon.rs");
     }
 
+    mod entry_move {
+        use super::*;
+        include!("ui/entry_move.rs");
+    }
+
     pub fn run() {
         let filters: Vec<_> = std::env::args()
             .skip(1)
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "entry_move_preserves_identity_and_survives_reopening",
+                entry_move::entry_move_preserves_identity_and_survives_reopening,
+            ),
             (
                 "group_images_share_save_cancel_and_lock_lifetime",
                 group_icon::group_images_share_save_cancel_and_lock_lifetime,

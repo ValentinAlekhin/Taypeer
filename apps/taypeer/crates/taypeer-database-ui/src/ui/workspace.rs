@@ -872,6 +872,14 @@ impl WorkspaceStore {
                 self.state.query.clear();
                 self.state.bookmark = None;
             }
+            Destination::MoveEntry {
+                database,
+                epoch,
+                entry,
+            } => {
+                self.open_move_entry(database, epoch, entry, window, cx);
+                return;
+            }
             Destination::MoveGroup {
                 database,
                 epoch,

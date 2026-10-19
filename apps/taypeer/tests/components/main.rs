@@ -57,6 +57,7 @@ enum Preview {
     DatabaseForm,
     DatabaseError,
     GroupForm,
+    EntryMove,
     IconOption,
     Invitation,
     Receive,

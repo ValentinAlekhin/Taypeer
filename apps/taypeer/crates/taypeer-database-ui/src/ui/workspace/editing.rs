@@ -1,6 +1,137 @@
 //! Entry/metadata editor lifetime and acceptance of generation-scoped replies.
 use super::*;
 impl WorkspaceStore {
+    fn entry_move_is_current(
+        &self,
+        connection: &Connection,
+        epoch: u64,
+        entry: &EntryId,
+        cx: &App,
+    ) -> bool {
+        connection.control.is_open()
+            && self.secret_epoch == epoch
+            && self.state.route == Route::Workspace
+            && self.state.database.as_ref() == Some(&connection.database)
+            && self.state.selected.as_ref() == Some(entry)
+            && self.connection().is_some_and(|current| {
+                current.control.status().generation == connection.control.status().generation
+            })
+            && self.writable(cx)
+    }
+
+    pub(super) fn open_move_entry(
+        &mut self,
+        database: DatabaseId,
+        epoch: u64,
+        entry: EntryId,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(connection) = self.connection().cloned() else {
+            return;
+        };
+        if connection.database != database
+            || !self.entry_move_is_current(&connection, epoch, &entry, cx)
+        {
+            return;
+        }
+        self.saving = true;
+        self.operation += 1;
+        self.watch_operation(
+            connection.command::<Vec<taypeer_services::GroupInfo>>(Command::GroupInfo),
+            move |store, result, window, cx| {
+                store.saving = false;
+                if !store.entry_move_is_current(&connection, epoch, &entry, cx) {
+                    return;
+                }
+                match result {
+                    Ok(groups) => {
+                        let caption = {
+                            let catalog = store.catalog.read(cx);
+                            let Some(database) = catalog.database(&connection.database) else {
+                                return;
+                            };
+                            let Some(value) = catalog.entry(&connection.database, &entry) else {
+                                return;
+                            };
+                            format!(
+                                "{} · {} / {}",
+                                value.content.title,
+                                database.name,
+                                catalog.group_path(&connection.database, Some(&value.group))
+                            )
+                        };
+                        super::super::forms::move_entry(
+                            cx.entity(),
+                            super::super::forms::EntryMoveSource {
+                                connection,
+                                epoch,
+                                entry,
+                                caption,
+                            },
+                            groups,
+                            window,
+                            cx,
+                        );
+                    }
+                    Err(error) => store.set_notice(error_key(&error), cx),
+                }
+                cx.notify();
+            },
+        );
+        cx.notify();
+    }
+
+    pub(in crate::ui) fn move_entry_to(
+        &mut self,
+        connection: Connection,
+        epoch: u64,
+        request: super::super::forms::EntryMove,
+        done: super::super::forms::Done,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let super::super::forms::EntryMove {
+            entry,
+            group,
+            operation,
+        } = request;
+        if !self.entry_move_is_current(&connection, epoch, &entry, cx) {
+            done(Err(FormError::Runtime(RuntimeError::Closed)), window, cx);
+            return;
+        }
+        self.saving = true;
+        self.watch_operation(
+            connection.command::<Vec<taypeer_services::ObjectId>>(Command::MoveEntry {
+                entry: entry.clone(),
+                group: group.clone(),
+                review: None,
+                operation,
+            }),
+            move |store, result, window, cx| {
+                store.saving = false;
+                if !store.entry_move_is_current(&connection, epoch, &entry, cx) {
+                    done(Err(FormError::Runtime(RuntimeError::Closed)), window, cx);
+                    return;
+                }
+                match result {
+                    Ok(_) => {
+                        store.state.route = Route::Workspace;
+                        store.state.group = Some(group);
+                        store.state.selected = Some(entry);
+                        store.state.query.clear();
+                        store.state.bookmark = None;
+                        store.refresh(cx);
+                        done(Ok(()), window, cx);
+                    }
+                    Err(error) => done(Err(FormError::Runtime(error)), window, cx),
+                }
+                cx.notify();
+            },
+        );
+        cx.notify();
+    }
+
     pub(super) fn start_editor(&mut self, command: Command, cx: &mut Context<Self>) {
         let preserve_tab = matches!(&command, Command::BeginEdit(_));
         let Some(connection) = self.connection().cloned() else {

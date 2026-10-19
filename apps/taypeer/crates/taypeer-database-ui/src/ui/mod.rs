@@ -20,9 +20,9 @@ mod sidebar;
 mod workspace;
 pub use database_settings::DatabaseSettings;
 pub use entries::Entries;
-#[cfg(feature = "component-rendering")]
-pub use forms::metadata_preview;
 pub use forms::{choose_file, request_quit};
+#[cfg(feature = "component-rendering")]
+pub use forms::{entry_move_preview, metadata_preview};
 #[cfg(feature = "component-rendering")]
 pub use generator::{GeneratorPreviewCase, generator_preview};
 pub use header::Header;

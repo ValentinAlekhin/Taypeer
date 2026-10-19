@@ -362,6 +362,7 @@ fn create_panel(preview: Preview, window: &mut Window, cx: &mut App) -> AnyView 
         Preview::DatabaseForm => forms::form_preview(FormPreviewCase::Database, window, cx),
         Preview::DatabaseError => forms::form_preview(FormPreviewCase::DatabaseError, window, cx),
         Preview::GroupForm => taypeer_database_ui::metadata_preview(window, cx),
+        Preview::EntryMove => taypeer_database_ui::entry_move_preview(window, cx),
         Preview::IconOption => taypeer_ui::icons::icon_option_preview(window, cx),
         Preview::Invitation => sync_preview(SyncPreviewCase::Invitation, window, cx),
         Preview::Receive => sync_preview(SyncPreviewCase::Receive, window, cx),

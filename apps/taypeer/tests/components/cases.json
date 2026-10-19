@@ -485,6 +485,26 @@
       }
     },
     {
+      "id": "entry-move-destinations",
+      "kind": "panel",
+      "preview": "entry-move",
+      "state": "rest",
+      "width": 632,
+      "height": 230,
+      "background": [
+        13,
+        13,
+        13
+      ],
+      "design": {
+        "page": "01 · Desktop",
+        "ancestors": [
+          "Dialog / move-entry"
+        ],
+        "node": "Table / destination"
+      }
+    },
+    {
       "id": "icon-option-selected",
       "kind": "panel",
       "preview": "icon-option",

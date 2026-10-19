@@ -349,5 +349,8 @@
   "ui.top_level": "Top level",
   "ui.custom_image": "Custom image",
   "ui.group_form_hint": "Fields, parent, and icon are saved together.\nYou can choose the top level; the group's own subtree is unavailable.",
-  "ui.load_image_url": "Load from URL"
+  "ui.load_image_url": "Load from URL",
+  "ui.move_entry": "Move entry",
+  "ui.destination_group": "Destination group",
+  "ui.move": "Move"
 }

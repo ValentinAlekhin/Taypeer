@@ -98,6 +98,15 @@ pub enum Destination {
     Database(DatabaseId),
     /// Select a group by identity.
     Group(GroupId),
+    /// Resolve current input, then choose an active destination for this entry.
+    MoveEntry {
+        /// Database owning the entry.
+        database: DatabaseId,
+        /// Captured access generation.
+        epoch: u64,
+        /// Entry being moved.
+        entry: EntryId,
+    },
     /// Flush current input, then move a group within the captured database session.
     MoveGroup {
         /// Database owning both source and destination.
