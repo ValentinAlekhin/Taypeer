@@ -115,6 +115,57 @@ pub(super) fn trash_restores_a_group_with_its_retained_entries() {
     app.wait("restored subtree leaves the trash", |window, _| {
         trash_cell(window, "PUBLIC group").is_none() && trash_cell(window, "PUBLIC entry").is_none()
     });
+    app.wait_idle();
+    app.step("return from trash through the restored sidebar group");
+    app.update(|window, cx| {
+        let group = tree_rows(window)
+            .into_iter()
+            .next()
+            .expect("restored group is present in the native sidebar tree");
+        assert!(window.find(group.clone()).visible());
+        window.click(group, cx);
+    });
+    app.pump();
+    app.wait(
+        "restored group opens its ordinary entry list",
+        |window, _| {
+            window.try_find("trash-screen").is_none()
+                && title_cell(window).is_some_and(|cell| cell.label() == Some("PUBLIC entry"))
+        },
+    );
+    click_title(&mut app);
+    app.wait(
+        "restored entry opens its saved ordinary fields",
+        |window, _| {
+            window
+                .try_find("read-None-Username")
+                .is_some_and(|field| field.label() == Some("PUBLIC user"))
+        },
+    );
+    show_trash(&mut app);
+    app.step("return from trash through the already selected sidebar group");
+    app.update(|window, cx| {
+        let group = tree_rows(window).into_iter().next().unwrap();
+        assert_eq!(window.find(group.clone()).selected(), Some(true));
+        window.click(group, cx);
+    });
+    app.pump();
+    app.wait(
+        "the same selected group returns to its ordinary entry list",
+        |window, _| {
+            window.try_find("trash-screen").is_none()
+                && title_cell(window).is_some_and(|cell| cell.label() == Some("PUBLIC entry"))
+        },
+    );
+    click_title(&mut app);
+    app.wait(
+        "same-group navigation retains the saved entry",
+        |window, _| {
+            window
+                .try_find("read-None-Username")
+                .is_some_and(|field| field.label() == Some("PUBLIC user"))
+        },
+    );
     drop(app);
 
     let mut reopened = portable(directory.path(), "trash-group-restore-reopened");
