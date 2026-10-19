@@ -12,5 +12,8 @@ All other filenames match upstream.
 ISC license and MIT attribution for inherited Feather icons.
 
 The shared Rust catalog embeds the SVGs and license; no network access is needed
-to enumerate or render these keys. This small catalog can grow without changing
-persisted keys. It is independent of platform UI libraries.
+to enumerate or render these keys. The catalog includes all 1,833 SVGs at the
+pinned revision and four retained names (`home`, `file-key-2`, `trash-2`,
+`fingerprint`): 1,837 selectable keys. `catalog.rs` is the sorted shared Rust
+index of every vendored SVG; `SHA256SUMS` covers the same set. Existing SVG bytes
+and persisted keys are preserved. It is independent of platform UI libraries.

@@ -38,43 +38,20 @@ pub struct InvalidIcon;
 
 macro_rules! lucide_catalog {
     ($($key:literal),+ $(,)?) => {
-        /// Stable keys shared by the CLI and platform icon pickers.
+        /// Stable keys shared by platform icon pickers.
         pub const LUCIDE_KEYS: &[&str] = &[$($key),+];
         impl LucideKey {
             /// Bundled original SVG. Loading an icon never accesses the network.
             pub fn svg(&self) -> &'static str {
                 match self.0.as_str() {
-                    $($key => include_str!(concat!("../../../resources/lucide/", $key, ".svg")),)+
+                    $($key => include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../resources/lucide/", $key, ".svg")),)+
                     _ => unreachable!("LucideKey validates catalog membership"),
                 }
             }
         }
     };
 }
-lucide_catalog!(
-    "key-round",
-    "lock",
-    "globe",
-    "mail",
-    "user",
-    "users",
-    "folder",
-    "folder-open",
-    "file",
-    "file-key-2",
-    "shield",
-    "credit-card",
-    "wallet",
-    "server",
-    "database",
-    "terminal",
-    "smartphone",
-    "laptop",
-    "home",
-    "star",
-    "heart",
-    "bookmark",
-);
+include!("../../../resources/lucide/catalog.rs");
 
 /// Upstream attribution shipped alongside the embedded catalog.
 pub const LUCIDE_LICENSE: &str = include_str!("../../../resources/lucide/LICENSE");
@@ -82,7 +59,7 @@ pub const LUCIDE_LICENSE: &str = include_str!("../../../resources/lucide/LICENSE
 impl TryFrom<String> for LucideKey {
     type Error = InvalidIcon;
     fn try_from(value: String) -> Result<Self, Self::Error> {
-        if LUCIDE_KEYS.contains(&value.as_str()) {
+        if LUCIDE_KEYS.binary_search(&value.as_str()).is_ok() {
             Ok(Self(value))
         } else {
             Err(InvalidIcon)
@@ -100,6 +77,27 @@ impl std::fmt::Display for InvalidIcon {
     }
 }
 impl std::error::Error for InvalidIcon {}
+
+#[cfg(test)]
+mod lucide_tests {
+    use super::*;
+
+    #[test]
+    fn complete_catalog_is_sorted_and_every_key_resolves_offline() {
+        assert_eq!(LUCIDE_KEYS.len(), 1837);
+        assert!(LUCIDE_KEYS.windows(2).all(|pair| pair[0] < pair[1]));
+        for name in LUCIDE_KEYS {
+            let key = LucideKey::try_from((*name).to_owned()).unwrap();
+            assert!(key.svg().contains("<svg"), "embedded SVG for {name}");
+            let encoded = serde_json::to_string(&key).unwrap();
+            assert_eq!(serde_json::from_str::<LucideKey>(&encoded).unwrap(), key);
+        }
+        assert!(LucideKey::try_from("not-a-lucide-icon".to_owned()).is_err());
+        for legacy in ["home", "file-key-2", "fingerprint", "trash-2"] {
+            assert!(LucideKey::try_from(legacy.to_owned()).is_ok());
+        }
+    }
+}
 
 /// Stored icon; its source is provenance, never a request to fetch on read.
 #[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
