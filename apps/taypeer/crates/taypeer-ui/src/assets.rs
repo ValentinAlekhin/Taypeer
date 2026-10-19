@@ -40,12 +40,9 @@ fn ui_icon(name: &str) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]
         .expect("validated embedded Lucide paths");
         icons.into_iter().map(|icon| {
             let paths = icon.paths.iter().map(|path| format!("<path d=\"{}\"/>", path.data)).collect::<String>();
-            (icon.name.trim_start_matches("Icon / lucide:").to_owned(), format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{paths}</svg>"))
+            (icon.name.trim_start_matches("Icon / lucide:").to_owned(), format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{paths}</svg>"))
         }).collect()
     });
-    if let Some(svg) = EXTRAS.get(name) {
-        return Ok(Some(Cow::Owned(svg.as_bytes().to_vec())));
-    }
     // Action icons belong to presentation, independently of the entry-icon domain.
     let local = match name {
         "download" => Some(include_str!("../../../../../resources/lucide/download.svg")),
@@ -62,23 +59,23 @@ fn ui_icon(name: &str) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]
         "lock" => Some(include_str!("../../../../../resources/lucide/lock.svg")),
         _ => None,
     };
-    if let Some(svg) = local {
-        return Ok(Some(Cow::Owned(
-            svg.replace("stroke-width=\"2\"", "stroke-width=\"1.4\"")
-                .into_bytes(),
-        )));
-    }
-    if name == "x" {
-        return Ok(Some(Cow::Borrowed(br#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>"#)));
-    }
-    let bytes = match taypeer_core::LucideKey::try_from(name.to_owned()) {
-        Ok(key) => Some(Cow::Borrowed(key.svg().as_bytes())),
-        Err(_) => Assets.load(&format!("icons/{name}.svg"))?,
+    let bytes = if let Some(svg) = EXTRAS.get(name) {
+        Some(Cow::Borrowed(svg.as_bytes()))
+    } else if let Some(svg) = local {
+        Some(Cow::Borrowed(svg.as_bytes()))
+    } else if name == "x" {
+        Some(Cow::Borrowed(br#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>"#.as_slice()))
+    } else {
+        match taypeer_core::LucideKey::try_from(name.to_owned()) {
+            Ok(key) => Some(Cow::Borrowed(key.svg().as_bytes())),
+            Err(_) => Assets.load(&format!("icons/{name}.svg"))?,
+        }
     };
+    // A 2.1-unit stroke in the 24-unit viewBox renders at the mockups' 1.4 px at 16 px.
     Ok(bytes.map(|bytes| {
         Cow::Owned(
             String::from_utf8_lossy(&bytes)
-                .replace("stroke-width=\"2\"", "stroke-width=\"1.4\"")
+                .replace("stroke-width=\"2\"", "stroke-width=\"2.1\"")
                 .into_bytes(),
         )
     }))
@@ -89,8 +86,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn action_icons_resolve_to_embedded_vectors() {
+    fn icons_use_design_stroke() {
         for name in [
+            "key-round",
+            "dice-5",
             "image",
             "link",
             "download",
@@ -100,16 +99,22 @@ mod tests {
             "trash-2",
             "refresh-cw",
             "lock",
+            "x",
         ] {
             let svg = ProductAssets
                 .load(&format!("ui-icons/{name}.svg"))
-                .expect("embedded action icon")
-                .expect("visible action icon");
-            assert!(
-                std::str::from_utf8(&svg)
-                    .expect("SVG text")
-                    .contains("<svg")
-            );
+                .expect("embedded product icon")
+                .expect("visible product icon");
+            let svg = std::str::from_utf8(&svg).expect("SVG text");
+            assert!(svg.contains("<svg"), "{name}");
+            assert!(svg.contains("viewBox=\"0 0 24 24\""), "{name}");
+            assert!(svg.contains("stroke=\"currentColor\""), "{name}");
+            assert!(svg.contains("stroke-width=\"2.1\""), "{name}");
         }
+        // The kit fallback also contains fill-only icons; do not invent a stroke.
+        assert_eq!(
+            ProductAssets.load("ui-icons/github.svg").expect("fallback"),
+            Assets.load("icons/github.svg").expect("kit icon")
+        );
     }
 }
