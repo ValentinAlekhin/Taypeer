@@ -137,6 +137,17 @@ mod desktop {
             .unwrap_or(wrapper)
     }
 
+    // The pause action is present while startup owns the receive form.
+    // Kit does not expose disabled inputs through native accessibility yet.
+    fn wait_receive_ready(app: &mut Session) {
+        app.wait("receive service ready", |window, _| {
+            window
+                .try_find("connect-invitation")
+                .is_some_and(|button| button.visible())
+                && window.try_find("pause-receive").is_none()
+        });
+    }
+
     fn fill_nowait(app: &mut Session, id: &'static str, value: &str) {
         wait_for_stable_control(app, id);
         app.step(id);
@@ -544,6 +555,7 @@ mod desktop {
         click(&mut a, "copy-invitation");
         a.transfer_clipboard_to(&mut b);
         click(&mut b, "welcome-receive");
+        wait_receive_ready(&mut b);
         assert_eq!(
             b.capture_checkpoint("receive-forbidden").unwrap_err(),
             "PNG forbidden for sensitive UI or closed window"
@@ -1372,12 +1384,21 @@ mod desktop {
         include!("ui/command_surface.rs");
     }
 
+    mod receive_focus {
+        use super::*;
+        include!("ui/receive_focus.rs");
+    }
+
     pub fn run() {
         let filters: Vec<_> = std::env::args()
             .skip(1)
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "receive_password_accepts_pointer_focus",
+                receive_focus::receive_password_accepts_pointer_focus,
+            ),
             (
                 "modal_focus_keeps_window_lock_shortcut",
                 command_surface::modal_focus_keeps_window_lock_shortcut,
