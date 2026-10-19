@@ -6,6 +6,7 @@ mod database_settings;
 mod details;
 mod editor;
 mod entries;
+mod entry_actions;
 mod forms;
 mod generator;
 mod header;
@@ -17,6 +18,7 @@ mod read_value;
 mod row_textarea;
 mod session;
 mod sidebar;
+mod trash;
 mod workspace;
 pub use database_settings::DatabaseSettings;
 pub use entries::Entries;
@@ -31,6 +33,7 @@ pub use session::SessionView;
 pub use sidebar::Sidebar;
 use taypeer_sync_ui as sync;
 use taypeer_ui::{clipboard, icons, style};
+pub use trash::TrashView;
 pub use workspace::WorkspaceStore;
 /// Initialize the database-owned image cache once per application.
 pub fn init(cx: &mut gpui_kit::App) {

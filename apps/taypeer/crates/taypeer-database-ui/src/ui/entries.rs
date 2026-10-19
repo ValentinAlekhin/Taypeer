@@ -10,7 +10,7 @@ use gpui_kit::{
     component::{
         button::*,
         input::{Input, InputEvent, InputState},
-        menu::{DropdownMenu, PopupMenuItem},
+        menu::{DropdownMenu, PopupMenu, PopupMenuItem},
         table::{
             Column as TableColumn, ColumnSort, DataTable, TableDelegate, TableEvent, TableState,
         },
@@ -261,12 +261,12 @@ impl TableDelegate for EntryTableDelegate {
         &mut self,
         row_ix: usize,
         _: &mut Window,
-        _: &mut Context<TableState<Self>>,
+        cx: &mut Context<TableState<Self>>,
     ) -> Stateful<Div> {
         let Some(row) = self.rows.get(row_ix) else {
             return div().id("missing-entry-row");
         };
-        div()
+        let element = div()
             .id(SharedString::from(format!(
                 "entry-row-{}-{}",
                 row.database.as_str(),
@@ -276,7 +276,11 @@ impl TableDelegate for EntryTableDelegate {
             .when_some(row.background, |element, color| element.bg(rgba(color)))
             .when_some(row.foreground, |element, color| {
                 element.text_color(rgba(color))
-            })
+            });
+        let Some(target) = self.store.read(cx).entry_target(&row.database, &row.id, cx) else {
+            return element;
+        };
+        super::entry_actions::draggable_row(element, target, &self.store, cx)
     }
 
     fn render_td(
@@ -322,6 +326,22 @@ impl TableDelegate for EntryTableDelegate {
             .child(div().flex_1().min_w_0().truncate().child(value.clone()))
             .tooltip(move |window, cx| Tooltip::new(value.clone()).build(window, cx))
             .into_any_element()
+    }
+
+    fn context_menu(
+        &mut self,
+        row_ix: usize,
+        menu: PopupMenu,
+        _: &mut Window,
+        cx: &mut Context<TableState<Self>>,
+    ) -> PopupMenu {
+        let Some((database, entry)) = self.row_target(row_ix) else {
+            return menu;
+        };
+        let Some(target) = self.store.read(cx).entry_target(&database, &entry, cx) else {
+            return menu;
+        };
+        super::entry_actions::context_menu(menu, &self.store, target, cx)
     }
 
     fn render_empty(

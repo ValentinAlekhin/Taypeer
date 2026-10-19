@@ -163,6 +163,7 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
             ),
         );
         let saved = std::fs::read(&path).unwrap();
+        app.update(|window, _| assert!(window.try_find("devices").is_none()));
         click(&mut app, "settings");
         app.wait(
             "unlocked database exposes its settings page",
@@ -183,6 +184,18 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
             assert_eq!(storage.label(), Some(path.to_string_lossy().as_ref()));
             assert!(bounds.origin.x > gpui_kit::px(250.));
             assert!(bounds.origin.x + bounds.size.width <= gpui_kit::px(width));
+        });
+        select_database_settings_group(&mut app, "0-1-2");
+        click(&mut app, "devices");
+        app.wait("Settings opens database devices", |window, _| {
+            window.try_find("devices-back-settings").is_some()
+                && window.try_find("devices-header").is_some()
+                && window.try_find("share-database").is_some()
+        });
+        click(&mut app, "devices-back-settings");
+        app.wait("devices return to Settings", |window, _| {
+            window.try_find("settings-view").is_some()
+                && window.try_find("close-settings").is_some()
         });
         let actual_query = taypeer_ui::style::tr("ui.kdf_actual").to_string();
         search(&mut app, &actual_query);

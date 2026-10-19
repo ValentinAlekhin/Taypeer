@@ -450,18 +450,9 @@ impl Render for Sidebar {
                             .justify_start()
                             .icon(icon("trash-2"))
                             .label(tr("ui.trash"))
-                            .tooltip(tr("ui.next_stage"))
-                            .disabled(true),
-                    )
-                    .child(
-                        gpui_kit::component::button::Button::new("devices")
-                            .ghost()
-                            .justify_start()
-                            .icon(icon("laptop"))
-                            .label(tr("ui.devices"))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.store.update(cx, |store, cx| {
-                                    store.navigate(Destination::Devices, window, cx)
+                                    store.navigate(Destination::Trash, window, cx)
                                 });
                             })),
                     )

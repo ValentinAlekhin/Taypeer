@@ -142,12 +142,11 @@ fn zone(
     let target_drop = target.clone();
     let drop_store = store.clone();
     let sidebar = sidebar.downgrade();
-    div()
+    let element = div()
         .id(SharedString::from(format!(
             "group-drop-{name}-{}",
             target.as_str()
         )))
-        .test_support()
         .absolute()
         .left_0()
         .right_0()
@@ -185,8 +184,13 @@ fn zone(
                 }
                 drop_store.update(cx, |store, cx| store.navigate(destination, window, cx));
             }
-        })
-        .into_any_element()
+        });
+    let element = if matches!(zone, DropZone::Inside) {
+        super::super::entry_actions::group_drop_target(element, target, store)
+    } else {
+        element
+    };
+    element.test_support().into_any_element()
 }
 
 pub(super) fn row(

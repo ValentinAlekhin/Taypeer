@@ -19,4 +19,4 @@ mod ui_state;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub use ui::*;
 #[cfg(any(target_os = "macos", target_os = "linux", test))]
-pub use ui_state::{Destination, Route};
+pub use ui_state::{Destination, EntryAction, EntryTarget, Route};

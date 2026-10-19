@@ -560,6 +560,12 @@ mod desktop {
         let mut b = start(second.path(), "exchange-b");
         create(&mut a, &first.path().join("PUBLIC.taypeer"));
         create_entry(&mut a);
+        click(&mut a, "settings");
+        a.wait("database Settings available", |window, _| {
+            window.try_find("settings-view").is_some()
+                && window.within("settings-sidebar").try_find("0-1").is_some()
+        });
+        select_database_settings_group(&mut a, "0-1-2");
         click(&mut a, "devices");
         a.wait("sharing available", |window, _| {
             window
@@ -1435,7 +1441,12 @@ mod desktop {
     mod password_rotation {
         include!("ui/password_rotation.rs");
     }
-
+    mod entry_table_actions {
+        include!("ui/entry_table_actions.rs");
+    }
+    mod trash {
+        include!("ui/trash.rs");
+    }
     mod forms_composition {
         include!("ui/forms_composition.rs");
     }
@@ -1457,6 +1468,26 @@ mod desktop {
             (
                 "multiline_attribute_protection_and_keep_survive_reopening",
                 forms_composition::multiline_attribute_protection_and_keep_survive_reopening,
+            ),
+            (
+                "trash_restores_a_group_with_its_retained_entries",
+                trash::trash_restores_a_group_with_its_retained_entries,
+            ),
+            (
+                "trash_restores_to_an_active_group_and_retries_a_partial_purge",
+                trash::trash_restores_to_an_active_group_and_retries_a_partial_purge,
+            ),
+            (
+                "trash_lock_revokes_a_purge_after_durable_publication",
+                trash::trash_lock_revokes_a_purge_after_durable_publication,
+            ),
+            (
+                "entry_row_context_menu_targets_the_pressed_entry",
+                entry_table_actions::entry_row_context_menu_targets_the_pressed_entry,
+            ),
+            (
+                "entry_drag_resolves_input_retries_and_survives_reopening",
+                entry_table_actions::entry_drag_resolves_input_retries_and_survives_reopening,
             ),
             (
                 "password_rotation_retries_the_exact_durable_attempt",

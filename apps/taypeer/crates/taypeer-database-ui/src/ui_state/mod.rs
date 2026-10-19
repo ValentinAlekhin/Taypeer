@@ -7,7 +7,7 @@ mod navigation;
 pub(crate) use catalog::*;
 pub(crate) use draft::*;
 pub(crate) use navigation::{Column, EntryTab, NavigationState, SearchScope};
-pub use navigation::{Destination, Route};
+pub use navigation::{Destination, EntryAction, EntryTarget, Route};
 pub(crate) use taypeer_sync_ui::*;
 
 #[cfg(test)]

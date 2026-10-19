@@ -270,18 +270,21 @@ pub(in crate::ui) fn move_entry(
     store: Entity<WorkspaceStore>,
     source: EntryMoveSource,
     groups: Vec<taypeer_services::GroupInfo>,
+    destination: Option<GroupId>,
     window: &mut Window,
     cx: &mut App,
 ) {
+    let automatic = destination.is_some();
     let form = cx.new(|_| MoveEntryForm {
         store,
         source,
         groups: group_choices(&groups),
-        selected: None,
+        selected: destination,
         attempt: None,
         busy: false,
         error: None,
     });
+    let submit = form.downgrade();
     window.open_dialog(cx, move |dialog, window, _| {
         let cancel = form.clone();
         dialog
@@ -290,8 +293,14 @@ pub(in crate::ui) fn move_entry(
             .overlay_closable(false)
             .close_button(true)
             .child(form.clone())
+            .on_ok(|_, _, _| false)
             .on_cancel(move |_, _, cx| !cancel.read(cx).busy)
     });
+    if automatic {
+        window.defer(cx, move |window, cx| {
+            let _ = submit.update(cx, |form, cx| form.submit(window, cx));
+        });
+    }
 }
 
 #[cfg(feature = "component-rendering")]

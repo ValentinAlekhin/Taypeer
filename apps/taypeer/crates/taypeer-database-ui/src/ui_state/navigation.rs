@@ -77,6 +77,8 @@ pub enum Route {
     Settings,
     /// Device trust and exchange.
     Devices,
+    /// Deleted groups and entries of the selected database.
+    Trash,
     /// Receive a database through an invitation.
     Receive,
 }
@@ -92,6 +94,15 @@ pub enum Destination {
     Home,
     /// Show device trust and exchange.
     Devices,
+    /// Open the selected database's deleted objects.
+    Trash,
+    /// Act on a captured row after resolving unsaved input.
+    EntryAction {
+        /// Row identity and access generation at the gesture.
+        target: EntryTarget,
+        /// Target-specific action.
+        action: EntryAction,
+    },
     /// Show invitation reception.
     Receive,
     /// Select a database by identity.
@@ -155,6 +166,32 @@ pub enum Destination {
     ClearHistory,
     /// Request application exit through all dirty-state guards.
     Quit,
+}
+
+/// Identity of a table row captured by a context menu or drag gesture.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EntryTarget {
+    /// Database owning the row.
+    pub database: DatabaseId,
+    /// Entry being acted on.
+    pub entry: EntryId,
+    /// Workspace revocation epoch at the gesture.
+    pub epoch: u64,
+    /// Runtime control generation at the gesture.
+    pub generation: u64,
+}
+
+/// Captured entry action resolved through the existing navigation guard.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EntryAction {
+    /// Edit the captured entry.
+    Edit,
+    /// Choose an active destination.
+    Move,
+    /// Move the captured entry to trash.
+    Trash,
+    /// Drop on an already selected active destination.
+    MoveTo(GroupId),
 }
 
 #[derive(Clone)]

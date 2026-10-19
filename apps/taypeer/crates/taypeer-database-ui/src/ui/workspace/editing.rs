@@ -27,6 +27,29 @@ impl WorkspaceStore {
         _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        self.prepare_entry_move(database, epoch, entry, None, cx);
+    }
+
+    pub(super) fn open_move_entry_to(
+        &mut self,
+        database: DatabaseId,
+        epoch: u64,
+        entry: EntryId,
+        group: GroupId,
+        _window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.prepare_entry_move(database, epoch, entry, Some(group), cx);
+    }
+
+    fn prepare_entry_move(
+        &mut self,
+        database: DatabaseId,
+        epoch: u64,
+        entry: EntryId,
+        destination: Option<GroupId>,
+        cx: &mut Context<Self>,
+    ) {
         let Some(connection) = self.connection().cloned() else {
             return;
         };
@@ -46,6 +69,12 @@ impl WorkspaceStore {
                 }
                 match result {
                     Ok(groups) => {
+                        if destination.as_ref().is_some_and(|destination| {
+                            !groups.iter().any(|group| &group.group.id == destination)
+                        }) {
+                            store.set_notice("ui.operation_failed", cx);
+                            return;
+                        }
                         let caption = {
                             let catalog = store.catalog.read(cx);
                             let Some(database) = catalog.database(&connection.database) else {
@@ -70,6 +99,7 @@ impl WorkspaceStore {
                                 caption,
                             },
                             groups,
+                            destination,
                             window,
                             cx,
                         );

@@ -26,7 +26,10 @@ pub(super) use move_entry::{EntryMove, EntryMoveSource, move_entry};
 
 /// Resolve database and shared-form dirty state before application exit.
 pub fn request_quit(store: Entity<WorkspaceStore>, window: &mut Window, cx: &mut App) {
-    if store.read(cx).has_metadata_form() || store.read(cx).has_password_rotation() {
+    if store.read(cx).has_metadata_form()
+        || store.read(cx).has_password_rotation()
+        || store.read(cx).has_trash_dialog(cx)
+    {
         store.update(cx, |store, cx| store.request_quit(cx));
         return;
     }

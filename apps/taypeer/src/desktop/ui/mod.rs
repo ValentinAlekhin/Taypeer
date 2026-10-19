@@ -102,6 +102,7 @@ impl AppView {
     pub(super) fn test_capture_allowed(&self, cx: &App) -> bool {
         !self.editing
             && !self.store.read(cx).has_password_rotation()
+            && !self.store.read(cx).has_trash_dialog(cx)
             && self
                 .session
                 .as_ref()
@@ -376,11 +377,45 @@ impl AppView {
                             .child(self.sidebar.clone()),
                     )
                 })
-                .child(div().flex_1().min_w_0().child(self.sync.clone()))
+                .child(
+                    v_flex()
+                        .flex_1()
+                        .min_w_0()
+                        .when(route == Route::Devices, |el| {
+                            let store = self.store.clone();
+                            el.child(
+                                div().px_6().pt_3().child(
+                                    button::Button::new("devices-back-settings")
+                                        .label(tr("ui.back_settings"))
+                                        .on_click(move |_, window, cx| {
+                                            store.update(cx, |store, cx| {
+                                                store.navigate(Destination::Settings, window, cx)
+                                            });
+                                        }),
+                                ),
+                            )
+                        })
+                        .child(div().flex_1().min_h_0().child(self.sync.clone())),
+                )
                 .into_any_element();
         }
         if route == Route::Settings {
             return self.settings.clone().into_any_element();
+        }
+        if route == Route::Trash && unlocked {
+            return h_flex()
+                .size_full()
+                .child(
+                    div()
+                        .w(rems(14.))
+                        .h_full()
+                        .flex_shrink_0()
+                        .child(self.sidebar.clone()),
+                )
+                .when_some(state.trash_view(), |el, trash| {
+                    el.child(div().flex_1().min_w_0().child(trash))
+                })
+                .into_any_element();
         }
         if route == Route::Welcome || !unlocked {
             return self

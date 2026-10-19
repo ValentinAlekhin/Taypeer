@@ -21,6 +21,8 @@ enum DatabaseAction {
     History,
     Protection,
     RotatePassword,
+    Devices,
+    Trash,
 }
 impl DatabaseAction {
     fn control(self) -> (&'static str, &'static str) {
@@ -29,12 +31,14 @@ impl DatabaseAction {
             Self::History => ("database-history", "ui.database_history"),
             Self::Protection => ("protection", "ui.protection"),
             Self::RotatePassword => ("change-password", "ui.change_master_password"),
+            Self::Devices => ("devices", "ui.devices"),
+            Self::Trash => ("settings-trash", "ui.trash"),
         }
     }
     fn allowed(self, database: &Database) -> bool {
         match self {
             Self::Metadata => database.writable,
-            Self::History => true,
+            Self::History | Self::Devices | Self::Trash => true,
             Self::Protection | Self::RotatePassword => database.managing,
         }
     }
@@ -148,6 +152,12 @@ impl DatabaseSettings {
                     DatabaseAction::RotatePassword => this
                         .store
                         .update(cx, |store, cx| store.open_password_rotation(window, cx)),
+                    DatabaseAction::Devices => this.store.update(cx, |store, cx| {
+                        store.navigate(Destination::Devices, window, cx)
+                    }),
+                    DatabaseAction::Trash => this.store.update(cx, |store, cx| {
+                        store.navigate(Destination::Trash, window, cx)
+                    }),
                 }
             }))
             .into_any_element()
@@ -269,20 +279,6 @@ impl DatabaseSettingsPage for DatabaseSettings {
                 |database| database.path.to_string_lossy().into_owned(),
                 cx,
             ))
-            .item(self.readonly_item(
-                target.clone(),
-                "ui.managing_device",
-                "database-managing-device",
-                |database| {
-                    tr(if database.managing {
-                        "ui.this_device"
-                    } else {
-                        "ui.another_device"
-                    })
-                    .to_string()
-                },
-                cx,
-            ))
             .item(self.action_item(target.clone(), DatabaseAction::Metadata, cx))
             .item(self.action_item(target.clone(), DatabaseAction::History, cx));
         let warning_view = cx.entity().downgrade();
@@ -337,7 +333,7 @@ impl DatabaseSettingsPage for DatabaseSettings {
                 cx,
             ))
             .item(self.readonly_item(
-                target,
+                target.clone(),
                 "ui.total_attachment_limit",
                 "total-attachment-limit",
                 |database| {
@@ -368,12 +364,32 @@ impl DatabaseSettingsPage for DatabaseSettings {
                     div().into_any_element()
                 }
             });
+        let access = SettingGroup::new()
+            .title(tr("ui.devices_access"))
+            .item(self.readonly_item(
+                target.clone(),
+                "ui.managing_device",
+                "database-managing-device",
+                |database| {
+                    tr(if database.managing {
+                        "ui.this_device"
+                    } else {
+                        "ui.another_device"
+                    })
+                    .to_string()
+                },
+                cx,
+            ))
+            .item(self.action_item(target.clone(), DatabaseAction::Devices, cx));
+        let data = SettingGroup::new()
+            .title(tr("ui.database_data"))
+            .item(self.action_item(target, DatabaseAction::Trash, cx));
         Some(
             SettingPage::new(tr("ui.database"))
                 .description(database.name.clone())
                 .icon(icon("database"))
                 .resettable(false)
-                .groups([general, protection]),
+                .groups([general, protection, access, data]),
         )
     }
 }

@@ -1,8 +1,10 @@
 //! Window navigation and acceptance of generation-scoped background results.
 mod editing;
+mod entry_actions;
 mod lifecycle;
 mod password_rotation;
 mod sync;
+mod trash;
 use crate::{
     backend::{Backend, Connection, Query, Ticket},
     ui_state::*,
@@ -24,6 +26,7 @@ pub struct WorkspaceStore {
     editor: Option<Entity<EditorStore>>,
     metadata: Option<Entity<super::forms::metadata::MetadataForm>>,
     password_rotation: Option<Entity<super::forms::password_rotation::PasswordRotation>>,
+    trash: Option<Entity<super::trash::TrashView>>,
     undo: Option<(
         Connection,
         taypeer_services::PreparedLifecycle,
@@ -51,6 +54,7 @@ impl WorkspaceStore {
     /// Whether database and delegated feature operations have settled for a UI scenario.
     pub fn test_idle(&self, cx: &App) -> bool {
         !self.busy()
+            && !self.trash_pending(cx)
             && self.pending.is_empty()
             && !self.sync.read(cx).model().busy()
             && !self
@@ -131,6 +135,7 @@ impl WorkspaceStore {
             editor: None,
             metadata: None,
             password_rotation: None,
+            trash: None,
             undo: None,
             backend,
             connections: BTreeMap::new(),
@@ -335,6 +340,9 @@ impl WorkspaceStore {
     }
     /// Polling does not renew activity and never blocks on a worker.
     pub fn request_quit(&mut self, cx: &mut Context<Self>) {
+        if self.trash_blocks_navigation(cx) {
+            return;
+        }
         if self
             .password_rotation
             .as_ref()
@@ -384,6 +392,7 @@ impl WorkspaceStore {
                 if let taypeer_desktop_platform::Event::Suspended(reason) = event {
                     self.sync.update(cx, |sync, cx| sync.pause(cx));
                     self.clear_password_rotation(window, cx);
+                    self.clear_trash(window, cx);
                     taypeer_ui::forms::clear_sensitive(window, cx);
                     self.secret_epoch += 1;
                     self.operation += 1;
@@ -439,6 +448,7 @@ impl WorkspaceStore {
         self.poll_editor_save(window, cx);
         self.poll_metadata(window, cx);
         self.poll_password_rotation(window, cx);
+        self.poll_trash(window, cx);
         self.poll_discard(window, cx);
         let pending = std::mem::take(&mut self.pending);
         for mut job in pending {
@@ -663,6 +673,9 @@ impl WorkspaceStore {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.trash_blocks_navigation(cx) {
+            return;
+        }
         if let Some(form) = &self.password_rotation {
             if !form.read(cx).editing() {
                 return;
@@ -672,6 +685,9 @@ impl WorkspaceStore {
         }
         if self.busy() || self.state.pending.is_some() {
             return;
+        }
+        if destination != Destination::Trash {
+            self.clear_trash(window, cx);
         }
         if self.editor.is_none() && self.metadata.is_none() {
             self.perform(destination, window, cx);
@@ -868,6 +884,14 @@ impl WorkspaceStore {
             self.sync.update(cx, |sync, cx| sync.pause(cx));
         }
         match destination {
+            Destination::Trash => {
+                self.open_trash(window, cx);
+                return;
+            }
+            Destination::EntryAction { target, action } => {
+                self.perform_entry_action(target, action, window, cx);
+                return;
+            }
             Destination::Settings => {
                 self.state.route = if self.state.route == Route::Settings {
                     Route::Workspace
@@ -1053,6 +1077,7 @@ impl WorkspaceStore {
             cx.notify();
         });
         if active {
+            self.clear_trash(window, cx);
             taypeer_ui::forms::clear_sensitive(window, cx);
             self.secret_epoch += 1;
             self.operation += 1;
