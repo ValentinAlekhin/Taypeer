@@ -54,6 +54,8 @@ impl Server {
     }
 }
 fn serve(mut socket: TcpStream, response: fn(&str) -> Vec<u8>, requests: &Mutex<Vec<String>>) {
+    // Darwin inherits the listener's nonblocking mode; timeouts need blocking I/O.
+    socket.set_nonblocking(false).unwrap();
     socket
         .set_read_timeout(Some(Duration::from_secs(30)))
         .unwrap();
