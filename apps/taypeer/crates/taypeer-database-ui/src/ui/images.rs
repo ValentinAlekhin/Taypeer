@@ -49,9 +49,12 @@ impl Images {
 }
 pub(super) fn stored_icon(name: &str, blob: Option<&BlobId>, cx: &App) -> AnyElement {
     if let Some(image) = blob.and_then(|blob| Images::get(blob, cx)) {
-        img(image)
+        div()
+            .id("stored-icon-image")
+            .test_support()
+            .aria_label(super::style::tr("ui.custom_image"))
             .size(rems(1.))
-            .object_fit(ObjectFit::Contain)
+            .child(img(image).size_full().object_fit(ObjectFit::Contain))
             .into_any_element()
     } else {
         super::style::icon(name).into_any_element()

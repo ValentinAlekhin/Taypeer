@@ -208,6 +208,7 @@ impl EditorView {
             if *entry_field == EntryField::Url {
                 actions.push(
                     icon_button("favicon", "download", "ui.favicon")
+                        .disabled(!self.editor.read(cx).editable() || self.editor.read(cx).busy())
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.editor.update(cx, |editor, cx| {
                                 editor.binary(taypeer_services::BinaryEdit::Icon(
@@ -548,12 +549,12 @@ impl EditorView {
                         .into_any_element(),
                     icon_button("image-file", "image", "ui.image_file")
                         .on_click(cx.listener(|this, _, window, cx| {
-                            forms::image_file(this.editor.clone(), window, cx)
+                            forms::image_file(this.store.clone(), this.editor.clone(), window, cx)
                         }))
                         .into_any_element(),
                     icon_button("image-url", "link", "ui.image_url")
                         .on_click(cx.listener(|this, _, window, cx| {
-                            forms::image_url(this.editor.clone(), window, cx)
+                            forms::image_url(this.store.clone(), this.editor.clone(), window, cx)
                         }))
                         .into_any_element(),
                 ],

@@ -371,7 +371,11 @@ impl MetadataForm {
                 self.closing = false;
                 self.save_after_icon = false;
             }
-            import.finish(result.map_err(FormError::Runtime), window, cx);
+            let result = result.map_err(FormError::Runtime);
+            if self.connection.control.is_open() {
+                super::super::image_feedback::show(result, window, cx);
+            }
+            import.finish(result, window, cx);
             if std::mem::take(&mut self.save_after_icon) {
                 self.request_save(cx);
             }

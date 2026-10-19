@@ -126,7 +126,7 @@ pub(super) fn url(form: WeakEntity<metadata::MetadataForm>, window: &mut Window,
     let attempt = std::rc::Rc::new(FormAttempt::default());
     text_form(
         "ui.image_url",
-        vec![("url", String::new(), false)],
+        vec![("ui.image_url_label", String::new(), false)],
         Box::new(move |values, _, _| {
             let operation = attempt.operation(values)?;
             let source = IconInput::Url(values[0].clone());

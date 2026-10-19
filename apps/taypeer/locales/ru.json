@@ -71,6 +71,7 @@
   "ui.clone_group": "Клонировать группу",
   "ui.delete_group": "Удалить группу",
   "ui.trash": "Корзина",
+  "ui.image_loaded": "Значок загружен в черновик.",
   "ui.devices_access": "Устройства и доступ",
   "ui.database_data": "Данные",
   "ui.back_settings": "Назад в настройки",

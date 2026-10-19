@@ -437,6 +437,11 @@ impl WorkspaceStore {
                 if let Some(preview) = editor.take_preview() {
                     super::images::Images::install(editor.database(), preview, cx);
                 }
+                for result in editor.take_image_feedback() {
+                    if editor.editable() {
+                        super::image_feedback::show(result, window, cx);
+                    }
+                }
                 if changed {
                     cx.notify();
                 }

@@ -144,19 +144,32 @@ fn pick_attachment(
     .detach();
 }
 
-pub(in crate::ui) fn image_url(editor: Entity<EditorStore>, window: &mut Window, cx: &mut App) {
-    let operation = taypeer_services::new_operation_id().ok();
+pub(in crate::ui) fn image_url(
+    store: Entity<WorkspaceStore>,
+    editor: Entity<EditorStore>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if !current_editor(&store, &editor, cx) || editor.read(cx).busy() {
+        return;
+    }
+    let store = store.downgrade();
+    let attempt = std::rc::Rc::new(FormAttempt::default());
     text_form(
         "ui.image_url",
-        vec![("url", String::new(), false)],
+        vec![("ui.image_url_label", String::new(), false)],
         Box::new(move |values, _, cx| {
+            let store = store.upgrade().ok_or(FormError::Canceled)?;
+            if !current_editor(&store, &editor, cx) {
+                return Err(FormError::Canceled);
+            }
             submit_editor(
                 &editor,
                 binary_command(
                     taypeer_services::BinaryEdit::Icon(taypeer_services::IconInput::Url(
                         values[0].clone(),
                     )),
-                    operation.clone().ok_or(FormError::Backend)?,
+                    attempt.operation(values)?,
                 ),
                 cx,
             )
@@ -272,7 +285,15 @@ pub(in crate::ui) fn export_attachment(
     let _ = window;
 }
 
-pub(in crate::ui) fn image_file(editor: Entity<EditorStore>, window: &mut Window, cx: &mut App) {
+pub(in crate::ui) fn image_file(
+    store: Entity<WorkspaceStore>,
+    editor: Entity<EditorStore>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if !current_editor(&store, &editor, cx) || editor.read(cx).busy() {
+        return;
+    }
     let prompt = taypeer_ui::file_picker::open(
         cx,
         PathPromptOptions {
@@ -283,20 +304,36 @@ pub(in crate::ui) fn image_file(editor: Entity<EditorStore>, window: &mut Window
         },
     );
     let handle = window.window_handle();
+    let store = store.downgrade();
+    let editor = editor.downgrade();
     cx.spawn(async move |cx| {
         let selected = prompt.await;
-        let _ = handle.update(cx, |_, _, cx| {
-            if let Ok(Some(paths)) = selected
-                && let Some(path) = paths.into_iter().next()
-            {
-                editor.update(cx, |editor, cx| {
-                    if editor.connection().control.is_open() {
-                        editor.binary(taypeer_services::BinaryEdit::Icon(
-                            taypeer_services::IconInput::File(path),
-                        ));
-                        cx.notify();
+        let _ = handle.update(cx, |_, window, cx| {
+            let (Some(store), Some(editor)) = (store.upgrade(), editor.upgrade()) else {
+                return;
+            };
+            if !current_editor(&store, &editor, cx) || editor.read(cx).busy() {
+                return;
+            }
+            match selected {
+                Ok(Some(paths)) => {
+                    if let Some(path) = paths.into_iter().next() {
+                        editor.update(cx, |editor, cx| {
+                            editor.binary(taypeer_services::BinaryEdit::Icon(
+                                taypeer_services::IconInput::File(path),
+                            ));
+                            cx.notify();
+                        });
                     }
-                });
+                }
+                Ok(None) => {}
+                Err(_) => {
+                    editor.update(cx, |editor, cx| {
+                        editor.file_selection_failed();
+                        cx.notify();
+                    });
+                    super::super::image_feedback::show(Err(FormError::Backend), window, cx);
+                }
             }
         });
     })

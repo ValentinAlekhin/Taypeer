@@ -1444,6 +1444,9 @@ mod desktop {
     mod entry_table_actions {
         include!("ui/entry_table_actions.rs");
     }
+    mod image_feedback {
+        include!("ui/image_feedback.rs");
+    }
     mod trash {
         include!("ui/trash.rs");
     }
@@ -1488,6 +1491,10 @@ mod desktop {
             (
                 "entry_drag_resolves_input_retries_and_survives_reopening",
                 entry_table_actions::entry_drag_resolves_input_retries_and_survives_reopening,
+            ),
+            (
+                "explicit_image_downloads_report_outcomes_and_revoke_late_results",
+                image_feedback::explicit_image_downloads_report_outcomes_and_revoke_late_results,
             ),
             (
                 "password_rotation_retries_the_exact_durable_attempt",

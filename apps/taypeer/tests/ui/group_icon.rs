@@ -46,14 +46,16 @@ pub(super) fn group_images_share_save_cancel_and_lock_lifetime() {
     click(&mut app, "group-image-url");
     fill_nowait(
         &mut app,
-        "field-url",
+        "field-ui.image_url_label",
         "file:///PUBLIC-unsupported-image.png",
     );
     click(&mut app, "dialog-confirm");
     app.wait(
         "an unsupported URL remains an explicit failed import",
         |window, _| {
-            window.try_find("form-error").is_some() && window.try_find("group-icon-image").is_none()
+            window.try_find("form-error").is_some()
+                && window.try_find("image-load-error").is_some()
+                && window.try_find("group-icon-image").is_none()
         },
     );
     assert_eq!(std::fs::read(&path).unwrap(), original);

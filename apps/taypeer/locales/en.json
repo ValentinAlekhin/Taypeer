@@ -71,6 +71,7 @@
   "ui.clone_group": "Clone group",
   "ui.delete_group": "Delete group",
   "ui.trash": "Trash",
+  "ui.image_loaded": "Icon loaded into the draft.",
   "ui.devices_access": "Devices and access",
   "ui.database_data": "Data",
   "ui.back_settings": "Back to settings",

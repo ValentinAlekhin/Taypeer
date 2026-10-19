@@ -10,6 +10,28 @@ use zeroize::Zeroize;
 mod saving;
 pub(crate) use saving::SaveEvent;
 
+struct PendingCommand {
+    ticket: Ticket<()>,
+    image_import: bool,
+}
+
+fn imports_image(command: &Command) -> bool {
+    matches!(
+        command,
+        Command::EditBinary {
+            request: BinaryRequest {
+                edit: BinaryEdit::Icon(
+                    taypeer_services::IconInput::Url(_)
+                        | taypeer_services::IconInput::Favicon(_)
+                        | taypeer_services::IconInput::File(_)
+                ),
+                ..
+            },
+            ..
+        }
+    )
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EntryField {
     Title,
@@ -74,7 +96,9 @@ pub(crate) struct EditorStore {
     preview: Option<taypeer_services::IconPreview>,
     error: Option<FormError>,
     save_error: Option<FormError>,
-    pending: Vec<Ticket<()>>,
+    pending: Vec<PendingCommand>,
+    image_feedback: Vec<Result<(), FormError>>,
+    form_image_import: bool,
     projection: Option<(u64, Ticket<EditorView>)>,
     revision: u64,
     forms_pending: usize,
@@ -98,6 +122,8 @@ impl EditorStore {
             error: None,
             save_error: None,
             pending: Vec::new(),
+            image_feedback: Vec::new(),
+            form_image_import: false,
             projection: None,
             revision: 0,
             forms_pending: 0,
@@ -183,10 +209,14 @@ impl EditorStore {
     pub fn form_command(&mut self, command: Command) -> Ticket<()> {
         self.input_changed();
         self.forms_pending += 1;
+        self.form_image_import = imports_image(&command);
         self.connection.command(command)
     }
     pub fn finish_form(&mut self, result: &crate::backend::Result<()>) {
         self.forms_pending = self.forms_pending.saturating_sub(1);
+        if std::mem::take(&mut self.form_image_import) {
+            self.image_feedback.push(result.map_err(FormError::Runtime));
+        }
         match result {
             Ok(()) => {
                 self.save_error = None;
@@ -203,7 +233,11 @@ impl EditorStore {
         }
         self.input_changed();
         self.needs_projection = true;
-        self.pending.push(self.connection.command(command));
+        let image_import = imports_image(&command);
+        self.pending.push(PendingCommand {
+            ticket: self.connection.command(command),
+            image_import,
+        });
         self.error = None;
     }
     pub fn binary(&mut self, edit: BinaryEdit) {
@@ -222,19 +256,23 @@ impl EditorStore {
     /// Drain only completed commands; this method never waits for IPC on the UI thread.
     pub fn poll(&mut self) -> bool {
         let mut changed = false;
-        self.pending.retain(|ticket| match ticket.try_take() {
-            None => true,
-            Some(result) => {
-                changed = true;
-                match result {
-                    Err(error) => self.error = Some(FormError::Runtime(error)),
-                    Ok(()) => {
-                        self.save_error = None;
+        self.pending
+            .retain(|pending| match pending.ticket.try_take() {
+                None => true,
+                Some(result) => {
+                    changed = true;
+                    if pending.image_import {
+                        self.image_feedback.push(result.map_err(FormError::Runtime));
                     }
+                    match result {
+                        Err(error) => self.error = Some(FormError::Runtime(error)),
+                        Ok(()) => {
+                            self.save_error = None;
+                        }
+                    }
+                    false
                 }
-                false
-            }
-        });
+            });
         if let Some((revision, result)) = self
             .projection
             .as_ref()
@@ -294,6 +332,9 @@ impl EditorStore {
         }
         changed |= self.poll_snapshot();
         changed
+    }
+    pub fn take_image_feedback(&mut self) -> Vec<Result<(), FormError>> {
+        std::mem::take(&mut self.image_feedback)
     }
     pub fn reveal(&mut self, attribute: Option<taypeer_core::AttributeId>) {
         if !self.busy() {

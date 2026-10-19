@@ -11,6 +11,7 @@ mod forms;
 mod generator;
 mod header;
 mod history;
+mod image_feedback;
 mod images;
 mod inspector;
 mod metadata_history;
