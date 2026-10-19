@@ -741,6 +741,7 @@ impl Render for TrashView {
                                         .test_support()
                                         .aria_label(row.name.clone())
                                         .text_lg()
+                                        .truncate()
                                         .child(row.name.clone()),
                                 )
                                 .when(matches!(row.address.object, ObjectId::Group(_)), |body| {

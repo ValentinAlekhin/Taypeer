@@ -17,7 +17,7 @@ fn trash_cell(
             && element.label() == Some(name)
     })
 }
-fn choose_trash(app: &mut Session, name: &'static str) {
+fn choose_trash(app: &mut Session, name: &str) {
     app.wait_idle();
     app.wait("retained trash row is visible", |window, _| {
         window.try_find("trash-working").is_none()
@@ -104,9 +104,22 @@ pub(super) fn trash_layout_keeps_toolbar_and_actions_in_view() {
         );
         create(&mut app, &directory.path().join("PUBLIC trash layout.taypeer"));
         create_entry(&mut app);
+        let long_name = "PUBLIC длинное название группы ".repeat(100);
+        click(&mut app, "group-menu");
+        app.update(|window, cx| {
+            window.press("down", cx);
+            window.press("down", cx);
+            window.press("enter", cx);
+        });
+        app.pump();
+        fill(&mut app, "field-name", &long_name);
+        click(&mut app, "save-metadata");
+        app.wait("long group name is saved", |window, _| {
+            window.try_find("save-metadata").is_none()
+        });
         trash_group(&mut app);
         show_trash(&mut app);
-        choose_trash(&mut app, "PUBLIC group");
+        choose_trash(&mut app, &long_name);
         app.update(|window, _| {
             let toolbar = window.find("trash-toolbar").bounds();
             let table = window.find("trash-table-region").bounds();
@@ -118,6 +131,8 @@ pub(super) fn trash_layout_keeps_toolbar_and_actions_in_view() {
             assert!(table.size.height < gpui_kit::px(200.));
             assert!(selection.origin.y >= table.bottom());
             assert!(selection.origin.y - table.bottom() <= gpui_kit::px(32.));
+            assert_eq!(window.find("trash-selection").label(), Some(long_name.as_str()));
+            assert!(selection.size.height < gpui_kit::px(48.));
             assert!(restore.bottom() < gpui_kit::px(height - 28.));
         });
         restore_selected(&mut app);
