@@ -1321,6 +1321,7 @@ impl WorkspaceStore {
             .database
             .as_ref()
             .and_then(|id| self.catalog.read(cx).database(id))
-            .map_or(0, |db| db.file_bytes)
+            .and_then(|db| db.usage.as_ref())
+            .map_or(0, |usage| usage.file_bytes)
     }
 }

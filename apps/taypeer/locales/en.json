@@ -141,7 +141,7 @@
   "ui.managing_device": "Managing device",
   "ui.storage": "Storage",
   "ui.protection": "Protection",
-  "ui.kdf_seconds": "Key preparation · s",
+  "ui.kdf_seconds": "Target key preparation · s",
   "ui.attachment_limit": "Per attachment limit",
   "ui.device": "Device",
   "ui.database": "Database",
@@ -355,5 +355,6 @@
   "ui.move": "Move",
   "ui.replace_attachment": "Replace contents",
   "ui.attachment_actions": "Attachment actions",
-  "ui.reset_table_layout": "Reset layout"
+  "ui.reset_table_layout": "Reset layout",
+  "ui.kdf_actual": "Actual key preparation · s"
 }

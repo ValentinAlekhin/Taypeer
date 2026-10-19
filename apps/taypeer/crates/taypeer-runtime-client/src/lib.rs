@@ -586,6 +586,8 @@ pub struct Snapshot {
     pub usage: StorageUsage,
     /// Database security policy.
     pub policy: taypeer_core::DatabasePolicy,
+    /// Actual current password-wrapper information; fixtures may leave it unavailable.
+    pub protection: Option<taypeer_services::ProtectionInfo>,
     /// Whether this session may commit changes.
     pub writable: bool,
 }
@@ -615,6 +617,7 @@ impl Snapshot {
             drafts: Vec::new(),
             usage,
             policy: Default::default(),
+            protection: None,
             writable: true,
         }
     }
@@ -678,6 +681,8 @@ impl Snapshot {
         let compatibility: taypeer_services::SessionValue<taypeer_core::CompatibilityReport> =
             request(worker, Command::Compatibility)?;
         let writable = info.writable && compatibility.value.write.is_supported();
+        let details: taypeer_services::DatabasePolicyDetails =
+            request(worker, Command::PolicyDetails)?;
         Ok(Self {
             query: requested,
             info,
@@ -688,8 +693,9 @@ impl Snapshot {
             entry,
             history,
             drafts: request(worker, Command::Drafts)?,
-            usage: request(worker, Command::StorageUsage)?,
-            policy: request(worker, Command::DatabasePolicy)?,
+            usage: details.usage,
+            policy: details.policy,
+            protection: Some(details.protection),
             writable,
         })
     }

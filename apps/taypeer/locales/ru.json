@@ -141,7 +141,7 @@
   "ui.managing_device": "Управляющее устройство",
   "ui.storage": "Хранение",
   "ui.protection": "Защита",
-  "ui.kdf_seconds": "Подготовка ключа · с",
+  "ui.kdf_seconds": "Целевое время подготовки ключа · с",
   "ui.attachment_limit": "Лимит одного вложения",
   "ui.device": "Устройство",
   "ui.database": "База данных",
@@ -355,5 +355,6 @@
   "ui.move": "Переместить",
   "ui.replace_attachment": "Заменить содержимое",
   "ui.attachment_actions": "Действия с вложением",
-  "ui.reset_table_layout": "Сбросить раскладку"
+  "ui.reset_table_layout": "Сбросить раскладку",
+  "ui.kdf_actual": "Фактическая подготовка ключа · с"
 }

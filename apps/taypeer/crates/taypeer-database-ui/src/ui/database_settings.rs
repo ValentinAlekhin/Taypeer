@@ -29,6 +29,11 @@ impl DatabaseSettings {
         };
         let id = id.clone();
         let policy = database.policy;
+        let actual_kdf = database
+            .protection
+            .as_ref()
+            .and_then(|protection| protection.password_derivation_ms)
+            .map_or_else(|| "—".into(), |ms| format!("{:.3}", ms as f64 / 1000.));
         v_flex()
             .pt_4()
             .pb_4()
@@ -107,6 +112,15 @@ impl DatabaseSettings {
             .child(row(
                 "ui.kdf_seconds",
                 format!("{:.3}", f64::from(policy.kdf_target_ms()) / 1000.),
+                cx,
+            ))
+            .child(row(
+                "ui.kdf_actual",
+                div()
+                    .id("actual-kdf")
+                    .test_support()
+                    .aria_label(actual_kdf.clone())
+                    .child(actual_kdf),
                 cx,
             ))
             .child(row(

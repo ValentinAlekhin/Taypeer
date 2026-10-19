@@ -69,7 +69,8 @@ pub(crate) struct Database {
     pub entries: BTreeMap<EntryId, Entry>,
     pub row_ids: std::collections::BTreeSet<EntryId>,
     pub query: String,
-    pub file_bytes: u64,
+    pub usage: Option<taypeer_services::StorageUsage>,
+    pub protection: Option<taypeer_services::ProtectionInfo>,
     pub policy: taypeer_core::DatabasePolicy,
     pub writable: bool,
     pub managing: bool,
@@ -116,7 +117,8 @@ impl CatalogStore {
                 entries: BTreeMap::new(),
                 row_ids: Default::default(),
                 query: String::new(),
-                file_bytes: 0,
+                usage: None,
+                protection: None,
                 policy: Default::default(),
                 writable: false,
                 managing: false,
@@ -202,7 +204,8 @@ impl CatalogStore {
             };
             database.entries.insert(view.id, entry);
         }
-        database.file_bytes = snapshot.usage.file_bytes;
+        database.usage = Some(snapshot.usage);
+        database.protection = snapshot.protection;
         database.policy = snapshot.policy;
         database.writable = snapshot.writable;
         database.managing = snapshot.info.managing;
@@ -233,6 +236,8 @@ impl CatalogStore {
             database.row_ids.clear();
             database.query.clear();
             database.description = None;
+            database.usage = None;
+            database.protection = None;
             database.writable = false;
             database.managing = false;
         }

@@ -1369,47 +1369,42 @@ mod desktop {
         use super::*;
         include!("ui/group_dnd.rs");
     }
-
-    mod icon_picker {
+    mod table_layout {
         use super::*;
-        include!("ui/icon_picker.rs");
+        include!("ui/table_layout.rs");
     }
-
-    mod settings_layout {
-        include!("ui/settings_layout.rs");
-    }
-
-    mod command_surface {
-        use super::*;
-        include!("ui/command_surface.rs");
-    }
-
-    mod receive_focus {
-        use super::*;
-        include!("ui/receive_focus.rs");
-    }
-
     mod group_parent {
         include!("ui/group_parent.rs");
     }
-
-    mod group_icon {
-        include!("ui/group_icon.rs");
+    mod settings_layout {
+        include!("ui/settings_layout.rs");
     }
-
     mod entry_move {
         use super::*;
         include!("ui/entry_move.rs");
     }
-
+    mod policy_details {
+        use super::*;
+        include!("ui/policy_details.rs");
+    }
+    mod group_icon {
+        include!("ui/group_icon.rs");
+    }
+    mod icon_picker {
+        use super::*;
+        include!("ui/icon_picker.rs");
+    }
     mod attachments {
         use super::*;
         include!("ui/attachments.rs");
     }
-
-    mod table_layout {
+    mod command_surface {
         use super::*;
-        include!("ui/table_layout.rs");
+        include!("ui/command_surface.rs");
+    }
+    mod receive_focus {
+        use super::*;
+        include!("ui/receive_focus.rs");
     }
 
     pub fn run() {
@@ -1419,26 +1414,6 @@ mod desktop {
             .collect();
         let scenarios: &[(&str, fn())] = &[
             (
-                "resetting_table_layout_keeps_search_and_selection",
-                table_layout::resetting_table_layout_keeps_search_and_selection,
-            ),
-            (
-                "attachment_replacement_preserves_identity_and_cancel",
-                attachments::attachment_replacement_preserves_identity_and_cancel,
-            ),
-            (
-                "entry_move_preserves_identity_and_survives_reopening",
-                entry_move::entry_move_preserves_identity_and_survives_reopening,
-            ),
-            (
-                "group_images_share_save_cancel_and_lock_lifetime",
-                group_icon::group_images_share_save_cancel_and_lock_lifetime,
-            ),
-            (
-                "group_parent_selection_saves_cancels_and_resumes_atomically",
-                group_parent::group_parent_selection_saves_cancels_and_resumes_atomically,
-            ),
-            (
                 "receive_password_accepts_pointer_focus",
                 receive_focus::receive_password_accepts_pointer_focus,
             ),
@@ -1447,12 +1422,36 @@ mod desktop {
                 command_surface::modal_focus_keeps_window_lock_shortcut,
             ),
             (
-                "settings_sidebar_search_and_locked_access",
-                settings_layout::settings_sidebar_search_and_locked_access,
+                "attachment_replacement_preserves_identity_and_cancel",
+                attachments::attachment_replacement_preserves_identity_and_cancel,
             ),
             (
                 "full_lucide_picker_searches_selects_and_saves",
                 icon_picker::full_lucide_picker_searches_selects_and_saves,
+            ),
+            (
+                "group_images_share_save_cancel_and_lock_lifetime",
+                group_icon::group_images_share_save_cancel_and_lock_lifetime,
+            ),
+            (
+                "password_open_exposes_actual_kdf_separately_from_target",
+                policy_details::password_open_exposes_actual_kdf_separately_from_target,
+            ),
+            (
+                "entry_move_preserves_identity_and_survives_reopening",
+                entry_move::entry_move_preserves_identity_and_survives_reopening,
+            ),
+            (
+                "settings_sidebar_search_and_locked_access",
+                settings_layout::settings_sidebar_search_and_locked_access,
+            ),
+            (
+                "group_parent_selection_saves_cancels_and_resumes_atomically",
+                group_parent::group_parent_selection_saves_cancels_and_resumes_atomically,
+            ),
+            (
+                "resetting_table_layout_keeps_search_and_selection",
+                table_layout::resetting_table_layout_keeps_search_and_selection,
             ),
             (
                 "group_drag_changes_order_and_parent_durably",
