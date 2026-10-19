@@ -100,6 +100,7 @@ impl PasswordRotation {
     pub(in crate::ui) fn editing(&self) -> bool {
         matches!(self.phase, Phase::Editing)
     }
+    #[cfg(feature = "ui-test-support")]
     pub(in crate::ui) fn pending(&self) -> bool {
         matches!(self.phase, Phase::Sending { .. })
     }
