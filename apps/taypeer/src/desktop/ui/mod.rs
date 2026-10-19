@@ -87,7 +87,7 @@ pub(super) struct AppView {
     entries: Entity<Entries>,
     inspector: Option<Entity<Inspector>>,
     session: Option<Entity<SessionView>>,
-    settings: Entity<settings::SettingsView<WorkspaceStore>>,
+    settings: Entity<settings::SettingsView<WorkspaceStore, DatabaseSettings>>,
     sync: Entity<sync::SyncView<WorkspaceStore>>,
     focus: FocusHandle,
     layout: Option<((Pixels, u8, bool), Entity<ResizableState>)>,
@@ -214,7 +214,7 @@ impl AppView {
             settings::SettingsView::new(
                 store.clone(),
                 preferences.clone(),
-                database_settings.into(),
+                database_settings,
                 window,
                 cx,
             )

@@ -1,7 +1,16 @@
-//! Device command boundary consumed by the settings screen.
+//! Device commands and the database-owned presentation consumed by Settings.
 use crate::local_settings::{LocalSettings, RelayPreference};
+use gpui_kit::component::setting::SettingPage;
 use gpui_kit::*;
 use taypeer_ui::forms::Done;
+
+/// Database-owned presentation composed alongside independent device settings.
+pub trait DatabaseSettingsPage: Sized + 'static {
+    /// Build current groups and guarded callbacks, or return `None` without current plaintext access.
+    /// Notify observers when availability or displayed state changes; callbacks must recheck access.
+    fn settings_page(&self, cx: &mut Context<Self>) -> Option<SettingPage>;
+}
+
 /// Commands supplied by the composing owner; callbacks complete after durable persistence.
 pub trait SettingsHost: Sized + 'static {
     /// Current device preferences, with no secrets.

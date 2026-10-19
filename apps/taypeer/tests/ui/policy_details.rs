@@ -11,13 +11,16 @@ pub(super) fn password_open_exposes_actual_kdf_separately_from_target() {
             .try_find("font-size")
             .is_some_and(|control| control.visible())
     });
-    reopened.update(|window, cx| window.within("settings-sidebar").click("0-1", cx));
-    reopened.pump();
+    select_database_settings_group(&mut reopened, "0-1-1");
     reopened.wait("actual password KDF is available", |window, _| {
         window
             .try_find("actual-kdf")
+            .filter(|value| value.visible())
             .and_then(|element| element.label().map(str::to_owned))
             .is_some_and(|label| label.parse::<f64>().is_ok_and(|seconds| seconds > 0.))
+    });
+    reopened.update(|window, _| {
+        assert_eq!(window.find("target-kdf").label(), Some("0.500"));
     });
     reopened.system_lock();
     reopened.wait(

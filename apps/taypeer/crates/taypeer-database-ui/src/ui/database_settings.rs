@@ -1,7 +1,42 @@
 //! Authenticated database settings, separate from device preferences.
 use super::{forms, style::*, workspace::WorkspaceStore};
 use crate::ui_state::*;
-use gpui_kit::{component::*, prelude::FluentBuilder, *};
+use gpui_kit::{
+    component::{
+        setting::{SettingField, SettingGroup, SettingItem, SettingPage},
+        *,
+    },
+    *,
+};
+use taypeer_settings_ui::host::DatabaseSettingsPage;
+
+#[derive(Clone)]
+struct PageTarget {
+    database: DatabaseId,
+    epoch: u64,
+}
+#[derive(Clone, Copy)]
+enum DatabaseAction {
+    Metadata,
+    History,
+    Protection,
+}
+impl DatabaseAction {
+    fn control(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Metadata => ("database-info", "ui.database_info"),
+            Self::History => ("database-history", "ui.database_history"),
+            Self::Protection => ("protection", "ui.protection"),
+        }
+    }
+    fn allowed(self, database: &Database) -> bool {
+        match self {
+            Self::Metadata => database.writable,
+            Self::History => true,
+            Self::Protection => database.managing,
+        }
+    }
+}
 /// Database-owned settings slot embedded by the device settings view.
 pub struct DatabaseSettings {
     store: Entity<WorkspaceStore>,
@@ -16,160 +51,98 @@ impl DatabaseSettings {
             _subscription: subscription,
         }
     }
-    fn database(&self, cx: &mut Context<Self>) -> AnyElement {
+    fn current_database<'a>(&self, target: &PageTarget, cx: &'a App) -> Option<&'a Database> {
         let state = self.store.read(cx);
-        if !state.state().is_unlocked() {
-            return empty("ui.settings_locked", cx);
+        if !state.is_unlocked()
+            || state.selected_database() != Some(&target.database)
+            || state.secret_epoch() != target.epoch
+            || state
+                .connection()
+                .is_none_or(|connection| !connection.control.is_open())
+        {
+            return None;
         }
-        let Some(id) = state.state().database.as_ref() else {
-            return empty("ui.settings_locked", cx);
+        state.catalog().read(cx).database(&target.database)
+    }
+    fn readonly_item(
+        &self,
+        target: PageTarget,
+        label: &'static str,
+        id: &'static str,
+        value: fn(&Database) -> String,
+        cx: &Context<Self>,
+    ) -> SettingItem {
+        let view = cx.entity().downgrade();
+        SettingItem::new(
+            tr(label),
+            SettingField::render(move |_, _, cx| {
+                let text = view
+                    .read_with(cx, |this, cx| this.current_database(&target, cx).map(value))
+                    .ok()
+                    .flatten();
+                match text {
+                    Some(text) => div()
+                        .id(id)
+                        .test_support()
+                        .aria_label(text.clone())
+                        .child(text)
+                        .into_any_element(),
+                    None => div().into_any_element(),
+                }
+            }),
+        )
+    }
+    fn action_item(
+        &self,
+        target: PageTarget,
+        action: DatabaseAction,
+        cx: &Context<Self>,
+    ) -> SettingItem {
+        let view = cx.entity().downgrade();
+        let (_, label) = action.control();
+        SettingItem::new(
+            tr(label),
+            SettingField::render(move |_, _, cx| {
+                view.update(cx, |this, cx| {
+                    this.action_control(target.clone(), action, cx)
+                })
+                .unwrap_or_else(|_| div().into_any_element())
+            }),
+        )
+    }
+    fn action_control(
+        &self,
+        target: PageTarget,
+        action: DatabaseAction,
+        cx: &Context<Self>,
+    ) -> AnyElement {
+        let Some(database) = self.current_database(&target, cx) else {
+            return div().into_any_element();
         };
-        let Some(database) = state.catalog().read(cx).database(id) else {
-            return empty("ui.settings_locked", cx);
-        };
-        let id = id.clone();
-        let policy = database.policy;
-        let actual_kdf = database
-            .protection
-            .as_ref()
-            .and_then(|protection| protection.password_derivation_ms)
-            .map_or_else(|| "—".into(), |ms| format!("{:.3}", ms as f64 / 1000.));
-        let attachment_usage = database.usage.as_ref().map_or_else(
-            || "—".into(),
-            |usage| {
-                format!(
-                    "{} / {}",
-                    file_size(usage.attachment_bytes),
-                    file_size(usage.attachment_limit)
-                )
-            },
-        );
-        v_flex()
-            .pt_4()
-            .pb_4()
-            .max_w(rems(58.))
-            .text_size(rems(13. / 16.))
-            .child(row(
-                "name",
-                div()
-                    .id("database-name")
-                    .test_support()
-                    .aria_label(database.name.clone())
-                    .child(database.name.clone()),
-                cx,
-            ))
-            .child(row(
-                "ui.description",
-                div()
-                    .id("database-description")
-                    .test_support()
-                    .aria_label(database.description.clone().unwrap_or_default())
-                    .child(database.description.clone().unwrap_or_default()),
-                cx,
-            ))
-            .when(database.metadata_conflict, |el| {
-                el.child(
-                    div()
-                        .px_6()
-                        .text_color(cx.theme().muted_foreground)
-                        .child(tr("ui.history_alternatives")),
-                )
-            })
-            .child(row(
-                "ui.storage",
-                database.path.to_string_lossy().into_owned(),
-                cx,
-            ))
-            .child(row(
-                "ui.managing_device",
-                tr(if database.managing {
-                    "ui.this_device"
-                } else {
-                    "ui.another_device"
-                }),
-                cx,
-            ))
-            .child(
-                h_flex()
-                    .px_6()
-                    .py_4()
-                    .gap_2()
-                    .child(
-                        default_button("database-info")
-                            .label(tr("ui.database_info"))
-                            .disabled(!database.writable)
-                            .on_click(cx.listener(move |this, _, window, cx| {
-                                forms::database(this.store.clone(), Some(id.clone()), window, cx)
-                            })),
-                    )
-                    .child(
-                        default_button("database-history")
-                            .label(tr("ui.database_history"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.store
-                                    .update(cx, |store, cx| store.metadata_history(None, cx))
-                            })),
-                    )
-                    .child(
-                        default_button("protection")
-                            .label(tr("ui.protection"))
-                            .disabled(!database.managing)
-                            .on_click(
-                                cx.listener(|this, _, window, cx| this.protection(window, cx)),
-                            ),
+        let (id, label) = action.control();
+        default_button(id)
+            .label(tr(label))
+            .disabled(!action.allowed(database))
+            .on_click(cx.listener(move |this, _, window, cx| {
+                if this
+                    .current_database(&target, cx)
+                    .is_none_or(|database| !action.allowed(database))
+                {
+                    return;
+                }
+                match action {
+                    DatabaseAction::Metadata => forms::database(
+                        this.store.clone(),
+                        Some(target.database.clone()),
+                        window,
+                        cx,
                     ),
-            )
-            .child(row(
-                "ui.kdf_seconds",
-                format!("{:.3}", f64::from(policy.kdf_target_ms()) / 1000.),
-                cx,
-            ))
-            .child(row(
-                "ui.kdf_actual",
-                div()
-                    .id("actual-kdf")
-                    .test_support()
-                    .aria_label(actual_kdf.clone())
-                    .child(actual_kdf),
-                cx,
-            ))
-            .child(row(
-                "ui.attachment_limit",
-                format!("{} MiB", policy.attachment_bytes() / (1024 * 1024)),
-                cx,
-            ))
-            .child(row(
-                "ui.attachment_usage",
-                div()
-                    .id("attachment-usage")
-                    .test_support()
-                    .aria_label(attachment_usage.clone())
-                    .child(attachment_usage),
-                cx,
-            ))
-            .child(row(
-                "ui.total_attachment_limit",
-                format!("{} MiB", policy.total_attachment_bytes() / (1024 * 1024)),
-                cx,
-            ))
-            .when(
-                database
-                    .usage
-                    .as_ref()
-                    .is_some_and(|usage| usage.over_limit),
-                |el| {
-                    el.child(
-                        div()
-                            .id("attachment-quota-exceeded")
-                            .test_support()
-                            .aria_label(tr("ui.attachment_quota_exceeded"))
-                            .px_6()
-                            .pt_2()
-                            .text_color(cx.theme().warning)
-                            .child(tr("ui.attachment_quota_exceeded")),
-                    )
-                },
-            )
+                    DatabaseAction::History => this
+                        .store
+                        .update(cx, |store, cx| store.metadata_history(None, cx)),
+                    DatabaseAction::Protection => this.protection(window, cx),
+                }
+            }))
             .into_any_element()
     }
     fn protection(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -252,8 +225,147 @@ impl DatabaseSettings {
         );
     }
 }
-impl Render for DatabaseSettings {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.database(cx)
+impl DatabaseSettingsPage for DatabaseSettings {
+    fn settings_page(&self, cx: &mut Context<Self>) -> Option<SettingPage> {
+        let state = self.store.read(cx);
+        let id = state.selected_database()?;
+        let target = PageTarget {
+            database: id.clone(),
+            epoch: state.secret_epoch(),
+        };
+        let database = self.current_database(&target, cx)?;
+        let name = self.readonly_item(
+            target.clone(),
+            "name",
+            "database-name",
+            |database| database.name.clone(),
+            cx,
+        );
+        let general = SettingGroup::new()
+            .title(tr("ui.database_info"))
+            .item(if database.metadata_conflict {
+                name.description(tr("ui.history_alternatives"))
+            } else {
+                name
+            })
+            .item(self.readonly_item(
+                target.clone(),
+                "ui.description",
+                "database-description",
+                |database| database.description.clone().unwrap_or_default(),
+                cx,
+            ))
+            .item(self.readonly_item(
+                target.clone(),
+                "ui.storage",
+                "database-storage",
+                |database| database.path.to_string_lossy().into_owned(),
+                cx,
+            ))
+            .item(self.readonly_item(
+                target.clone(),
+                "ui.managing_device",
+                "database-managing-device",
+                |database| {
+                    tr(if database.managing {
+                        "ui.this_device"
+                    } else {
+                        "ui.another_device"
+                    })
+                    .to_string()
+                },
+                cx,
+            ))
+            .item(self.action_item(target.clone(), DatabaseAction::Metadata, cx))
+            .item(self.action_item(target.clone(), DatabaseAction::History, cx));
+        let warning_view = cx.entity().downgrade();
+        let warning_target = target.clone();
+        let protection = SettingGroup::new()
+            .title(tr("ui.protection"))
+            .item(self.action_item(target.clone(), DatabaseAction::Protection, cx))
+            .item(self.readonly_item(
+                target.clone(),
+                "ui.kdf_seconds",
+                "target-kdf",
+                |database| format!("{:.3}", f64::from(database.policy.kdf_target_ms()) / 1000.),
+                cx,
+            ))
+            .item(self.readonly_item(
+                target.clone(),
+                "ui.kdf_actual",
+                "actual-kdf",
+                |database| {
+                    database
+                        .protection
+                        .as_ref()
+                        .and_then(|protection| protection.password_derivation_ms)
+                        .map_or_else(|| "—".into(), |ms| format!("{:.3}", ms as f64 / 1000.))
+                },
+                cx,
+            ))
+            .item(self.readonly_item(
+                target.clone(),
+                "ui.attachment_limit",
+                "attachment-limit",
+                |database| format!("{} MiB", database.policy.attachment_bytes() / (1024 * 1024)),
+                cx,
+            ))
+            .item(self.readonly_item(
+                target.clone(),
+                "ui.attachment_usage",
+                "attachment-usage",
+                |database| {
+                    database.usage.as_ref().map_or_else(
+                        || "—".into(),
+                        |usage| {
+                            format!(
+                                "{} / {}",
+                                file_size(usage.attachment_bytes),
+                                file_size(usage.attachment_limit)
+                            )
+                        },
+                    )
+                },
+                cx,
+            ))
+            .item(self.readonly_item(
+                target,
+                "ui.total_attachment_limit",
+                "total-attachment-limit",
+                |database| {
+                    format!(
+                        "{} MiB",
+                        database.policy.total_attachment_bytes() / (1024 * 1024)
+                    )
+                },
+                cx,
+            ))
+            .footer(move |_, cx| {
+                let over_limit = warning_view
+                    .read_with(cx, |this, cx| {
+                        this.current_database(&warning_target, cx)
+                            .and_then(|database| database.usage.as_ref())
+                            .is_some_and(|usage| usage.over_limit)
+                    })
+                    .unwrap_or(false);
+                if over_limit {
+                    div()
+                        .id("attachment-quota-exceeded")
+                        .test_support()
+                        .aria_label(tr("ui.attachment_quota_exceeded"))
+                        .text_color(cx.theme().warning)
+                        .child(tr("ui.attachment_quota_exceeded"))
+                        .into_any_element()
+                } else {
+                    div().into_any_element()
+                }
+            });
+        Some(
+            SettingPage::new(tr("ui.database"))
+                .description(database.name.clone())
+                .icon(icon("database"))
+                .resettable(false)
+                .groups([general, protection]),
+        )
     }
 }

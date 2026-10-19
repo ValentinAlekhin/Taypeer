@@ -1,7 +1,10 @@
 //! Device preferences and authenticated shared database settings.
 
 use crate::preferences::{FONT_SIZES, Language, ThemePreference};
-use crate::{appearance::PreferencesStore, host::SettingsHost};
+use crate::{
+    appearance::PreferencesStore,
+    host::{DatabaseSettingsPage, SettingsHost},
+};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     component::{
@@ -11,6 +14,7 @@ use gpui_kit::{
         menu::{DropdownMenu, PopupMenuItem},
         select::{Select, SelectEvent, SelectItem, SelectState},
         setting::{SettingField, SettingGroup, SettingItem, SettingPage, Settings},
+        switch::Switch,
         *,
     },
     *,
@@ -114,10 +118,10 @@ fn relay_choice(relay: &crate::local_settings::RelayPreference) -> &'static str 
     }
 }
 /// Device settings presentation; the database feature supplies its own content slot.
-pub struct SettingsView<H: SettingsHost> {
+pub struct SettingsView<H: SettingsHost, D: DatabaseSettingsPage> {
     store: Entity<H>,
     preferences: Entity<PreferencesStore>,
-    database: AnyView,
+    database: Entity<D>,
     device_name: Entity<InputState>,
     device_name_dirty: bool,
     device_name_pending: bool,
@@ -127,7 +131,7 @@ pub struct SettingsView<H: SettingsHost> {
     relay: Entity<SettingSelect>,
     _subscriptions: Vec<Subscription>,
 }
-impl<H: SettingsHost> SettingsView<H> {
+impl<H: SettingsHost, D: DatabaseSettingsPage> SettingsView<H, D> {
     fn refresh_controls(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let state = self.store.read(cx);
         let local = state.local(cx).clone();
@@ -217,7 +221,7 @@ impl<H: SettingsHost> SettingsView<H> {
     pub fn new(
         store: Entity<H>,
         preferences: Entity<PreferencesStore>,
-        database: AnyView,
+        database: Entity<D>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -230,6 +234,7 @@ impl<H: SettingsHost> SettingsView<H> {
         let clipboard = select_state(CLIPBOARD_CHOICES, clipboard_key, window, cx);
         let relay = select_state(RELAY_CHOICES, relay_key, window, cx);
         let subscriptions = vec![
+            cx.observe(&database, |_, _, cx| cx.notify()),
             cx.observe_in(&store, window, |this, _, window, cx| {
                 this.refresh_controls(window, cx);
                 cx.notify();
@@ -434,9 +439,10 @@ impl<H: SettingsHost> SettingsView<H> {
             .into_any_element()
     }
     fn biometric_control(&self, _: &mut Window, _: &mut Context<Self>) -> AnyElement {
-        default_button("biometric")
+        Switch::new("biometric")
+            .checked(false)
             .disabled(true)
-            .label(tr("ui.touch_id_unavailable"))
+            .accessibility_label(tr("ui.touch_id"))
             .into_any_element()
     }
     fn relay_control(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -447,10 +453,7 @@ impl<H: SettingsHost> SettingsView<H> {
             .into_any_element()
     }
     fn page(&self, title: &'static str) -> SettingPage {
-        let mut header = div().gap_2().line_height(rems(1.25));
-        SettingPage::new(tr(title))
-            .resettable(false)
-            .header_style(header.style())
+        SettingPage::new(tr(title)).resettable(false)
     }
     fn device_page(&self, cx: &Context<Self>) -> SettingPage {
         let mut protection = SettingGroup::new()
@@ -458,7 +461,10 @@ impl<H: SettingsHost> SettingsView<H> {
             .item(self.setting("ui.auto_lock", Self::idle_control, cx))
             .item(self.setting("ui.clipboard_timeout", Self::clipboard_control, cx));
         if cfg!(target_os = "macos") {
-            protection = protection.item(self.setting("ui.touch_id", Self::biometric_control, cx));
+            protection = protection.item(
+                self.setting("ui.touch_id", Self::biometric_control, cx)
+                    .description(tr("ui.touch_id_unavailable")),
+            );
         }
         let mut device = SettingGroup::new()
             .title(tr("ui.device"))
@@ -488,18 +494,6 @@ impl<H: SettingsHost> SettingsView<H> {
                         .description(tr("ui.relay_hint")),
                 ),
             ])
-    }
-    fn database_page(&self) -> SettingPage {
-        let database = self.database.clone();
-        self.page("ui.database").icon(icon("database")).group(
-            SettingGroup::new().title(tr("ui.database_info")).item(
-                SettingItem::render(move |_, _, _| database.clone()).keywords([
-                    tr("ui.database"),
-                    tr("ui.database_info"),
-                    tr("ui.protection"),
-                ]),
-            ),
-        )
     }
     fn interval(&self, clipboard: bool, window: &mut Window, cx: &mut Context<Self>) {
         let initial = if clipboard {
@@ -543,29 +537,30 @@ impl<H: SettingsHost> SettingsView<H> {
         );
     }
 }
-impl<H: SettingsHost> Render for SettingsView<H> {
+impl<H: SettingsHost, D: DatabaseSettingsPage> Render for SettingsView<H, D> {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let language = self.preferences.read(cx).values().language;
-        let mut sidebar = div()
-            .bg(cx.theme().button)
-            .text_color(cx.theme().muted_foreground)
-            .font_weight(FontWeight::NORMAL);
+        let database = self
+            .database
+            .update(cx, |database, cx| database.settings_page(cx));
+        let has_database = database.is_some();
+        let database = database.map(|page| page.resettable(false));
+        // A revoked database must also clear its native search and page selection.
+        let settings_id = SharedString::from(format!(
+            "desktop-settings-{}-{has_database}",
+            language.code()
+        ));
         div()
             .id("settings-view")
             .test_support()
             .size_full()
             .relative()
-            .font_weight(FontWeight::NORMAL)
             .child(
-                Settings::new(SharedString::from(format!(
-                    "desktop-settings-{}",
-                    language.code()
-                )))
-                .sidebar_width(px(250.))
-                .sidebar_style(sidebar.style())
-                .with_size(Size::Medium)
-                .with_group_variant(group_box::GroupBoxVariant::Outline)
-                .pages([self.device_page(cx), self.database_page()]),
+                Settings::new(settings_id)
+                    .sidebar_width(px(250.))
+                    .with_size(Size::Medium)
+                    .with_group_variant(group_box::GroupBoxVariant::Outline)
+                    .pages(std::iter::once(self.device_page(cx)).chain(database)),
             )
             .child(div().absolute().top_3().right_4().child(
                 icon_button("close-settings", "x", "close").on_click(cx.listener(
@@ -624,9 +619,15 @@ pub fn settings_preview(window: &mut Window, cx: &mut App) -> AnyView {
         fn settings(&mut self, _: &mut Context<Self>) {}
     }
     struct DatabaseSlot;
-    impl Render for DatabaseSlot {
-        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-            div()
+    impl DatabaseSettingsPage for DatabaseSlot {
+        fn settings_page(&self, _: &mut Context<Self>) -> Option<SettingPage> {
+            Some(
+                SettingPage::new(tr("ui.database"))
+                    .icon(icon("database"))
+                    .group(SettingGroup::new().title(tr("ui.database_info")).item(
+                        SettingItem::render(|_, _, _| div()).keywords([tr("ui.database_info")]),
+                    )),
+            )
         }
     }
     let local = crate::local_settings::LocalSettings {
@@ -646,7 +647,7 @@ pub fn settings_preview(window: &mut Window, cx: &mut App) -> AnyView {
         ..Default::default()
     };
     let preferences = cx.new(|cx| PreferencesStore::preview(values, cx));
-    let database = cx.new(|_| DatabaseSlot).into();
+    let database = cx.new(|_| DatabaseSlot);
     cx.new(|cx| SettingsView::new(host, preferences, database, window, cx))
         .into()
 }

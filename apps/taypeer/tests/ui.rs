@@ -148,6 +148,28 @@ mod desktop {
         });
     }
 
+    // Callers open unfiltered Settings before selecting an actual sidebar group.
+    fn select_database_settings_group(app: &mut Session, group: &'static str) {
+        let expanded = app.update(|window, _| {
+            window
+                .within("settings-sidebar")
+                .try_find(group)
+                .is_some_and(|item| item.visible())
+        });
+        if !expanded {
+            app.update(|window, cx| window.within("settings-sidebar").click("0-1", cx));
+            app.pump();
+        }
+        app.wait("database Settings group is visible", |window, _| {
+            window
+                .within("settings-sidebar")
+                .try_find(group)
+                .is_some_and(|item| item.visible())
+        });
+        app.update(|window, cx| window.within("settings-sidebar").click(group, cx));
+        app.pump();
+    }
+
     fn fill_nowait(app: &mut Session, id: &'static str, value: &str) {
         wait_for_stable_control(app, id);
         app.step(id);
@@ -1192,8 +1214,7 @@ mod desktop {
         resumed.wait("device settings opened", |window, _| {
             window.try_find("font-size").is_some()
         });
-        resumed.update(|window, cx| window.within("settings-sidebar").click("0-1", cx));
-        resumed.pump();
+        select_database_settings_group(&mut resumed, "0-1-0");
         resumed.wait("database settings available", |window, _| {
             window.try_find("database-info").is_some()
         });
@@ -1223,8 +1244,7 @@ mod desktop {
         final_open.wait("device settings reopened", |window, _| {
             window.try_find("font-size").is_some()
         });
-        final_open.update(|window, cx| window.within("settings-sidebar").click("0-1", cx));
-        final_open.pump();
+        select_database_settings_group(&mut final_open, "0-1-0");
         final_open.wait("database metadata survives reopening", |window, _| {
             let snapshots = gpui_kit::base::test_support::snapshots(window);
             ["PUBLIC renamed database", "PUBLIC renamed description"]

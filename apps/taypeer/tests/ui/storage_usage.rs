@@ -7,8 +7,7 @@ fn database_settings(app: &mut Session) {
             .try_find("close-settings")
             .is_some_and(|button| button.visible())
     });
-    app.update(|window, cx| window.within("settings-sidebar").click("0-1", cx));
-    app.pump();
+    select_database_settings_group(app, "0-1-1");
 }
 
 fn attachment_row(window: &gpui_kit::Window) -> Option<gpui_kit::SharedString> {
