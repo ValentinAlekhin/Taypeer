@@ -337,5 +337,9 @@
   "ui.character_sets": "Characters",
   "sync.receive_title": "Receive database",
   "sync.invitation": "Invitation",
-  "ui.relay_hint": "Relay forwards traffic while both devices are available.\nLocal use works offline."
+  "ui.relay_hint": "Relay forwards traffic while both devices are available.\nLocal use works offline.",
+  "ui.icon_search": "Search icons",
+  "ui.icons_not_found": "No matching icons",
+  "ui.icon_selected": "Selected:",
+  "ui.select_icon": "Choose"
 }

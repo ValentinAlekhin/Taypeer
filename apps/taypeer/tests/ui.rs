@@ -1358,12 +1358,21 @@ mod desktop {
         include!("ui/group_dnd.rs");
     }
 
+    mod icon_picker {
+        use super::*;
+        include!("ui/icon_picker.rs");
+    }
+
     pub fn run() {
         let filters: Vec<_> = std::env::args()
             .skip(1)
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "full_lucide_picker_searches_selects_and_saves",
+                icon_picker::full_lucide_picker_searches_selects_and_saves,
+            ),
             (
                 "group_drag_changes_order_and_parent_durably",
                 group_dnd::group_drag_changes_order_and_parent_durably,

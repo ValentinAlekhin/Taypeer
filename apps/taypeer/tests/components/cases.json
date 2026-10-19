@@ -483,6 +483,27 @@
         ],
         "node": "Passphrase content"
       }
+    },
+    {
+      "id": "icon-option-selected",
+      "kind": "panel",
+      "preview": "icon-option",
+      "state": "rest",
+      "width": 48,
+      "height": 44,
+      "background": [
+        13,
+        13,
+        13
+      ],
+      "design": {
+        "page": "01 · Desktop",
+        "ancestors": [
+          "Dialog / icon-picker"
+        ],
+        "node": "Icon option / key-round",
+        "export_scope": "ancestor"
+      }
     }
   ]
 }
