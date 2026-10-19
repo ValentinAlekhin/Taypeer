@@ -168,6 +168,9 @@ impl EditorStore {
     pub fn error(&self) -> Option<FormError> {
         self.error.or(self.save_error)
     }
+    pub fn file_selection_failed(&mut self) {
+        self.error = Some(FormError::Backend);
+    }
     pub fn busy(&self) -> bool {
         !self.pending.is_empty()
             || self.projection.is_some()

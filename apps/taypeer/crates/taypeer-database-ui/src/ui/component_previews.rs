@@ -302,15 +302,12 @@ impl Preview {
             })
         };
         let commands = if editing {
-            h_flex()
-                .gap_2()
-                .child(icon_button(
-                    ("rename-attachment", 0usize),
-                    "pencil",
-                    "ui.rename_attachment",
-                ))
-                .child(icon_button(("remove-attachment", 0usize), "x", "remove"))
-                .into_any_element()
+            icon_button(
+                ("attachment-menu", 0usize),
+                "ellipsis",
+                "ui.attachment_actions",
+            )
+            .into_any_element()
         } else {
             icon_button("export-preview-attachment", "download", "ui.download").into_any_element()
         };
@@ -341,6 +338,7 @@ impl Preview {
                 }),
             ))
             .child(details::attachment_row(
+                "preview-attachment-row",
                 "recovery-codes.txt",
                 editing.then(|| "20 KiB".to_owned()),
                 commands,

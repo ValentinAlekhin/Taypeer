@@ -352,5 +352,7 @@
   "ui.load_image_url": "Load from URL",
   "ui.move_entry": "Move entry",
   "ui.destination_group": "Destination group",
-  "ui.move": "Move"
+  "ui.move": "Move",
+  "ui.replace_attachment": "Replace contents",
+  "ui.attachment_actions": "Attachment actions"
 }

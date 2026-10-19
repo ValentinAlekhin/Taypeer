@@ -87,12 +87,20 @@ pub(super) fn attribute_row(
 }
 
 pub(super) fn attachment_row(
+    id: impl Into<ElementId>,
     name: &str,
     details: Option<String>,
     actions: impl IntoElement,
     cx: &App,
 ) -> AnyElement {
     h_flex()
+        .id(id)
+        .test_support()
+        .aria_label(
+            details
+                .as_ref()
+                .map_or_else(|| name.to_owned(), |size| format!("{name} · {size}")),
+        )
         .min_h(rems(2.75))
         .px_6()
         .gap_2()

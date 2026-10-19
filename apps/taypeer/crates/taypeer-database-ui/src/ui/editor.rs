@@ -8,6 +8,7 @@ use gpui_kit::{
     component::{
         checkbox::Checkbox,
         input::{InputEvent, InputState, TextareaState},
+        menu::{DropdownMenu, PopupMenuItem},
         *,
     },
     *,
@@ -361,49 +362,69 @@ impl EditorView {
             Some(
                 icon_button("add-attachment", "file-plus-2", "ui.add_attachment")
                     .on_click(cx.listener(|this, _, window, cx| {
-                        forms::attachment(this.editor.clone(), None, window, cx)
+                        forms::attachment(this.store.clone(), this.editor.clone(), None, window, cx)
                     }))
                     .into_any_element(),
             ),
         ));
         for (index, attachment) in content.attachments.iter().enumerate() {
             let rename_id = attachment.id.clone();
+            let replace_id = attachment.id.clone();
             let remove_id = attachment.id.clone();
+            let menu_editor = self.editor.clone();
+            let menu_store = self.store.clone();
             result = result.child(super::details::attachment_row(
+                SharedString::from(format!("attachment-row-{}", attachment.id.as_str())),
                 &attachment.name,
-                Some(attachment.bytes.map_or_else(
-                    || tr("ui.attachment_unavailable").to_string(),
-                    |bytes| format!("{} KiB", bytes / 1024),
-                )),
-                h_flex()
-                    .gap_2()
-                    .child(
-                        icon_button(
-                            ("rename-attachment", index),
-                            "pencil",
-                            "ui.rename_attachment",
-                        )
-                        .on_click(cx.listener(
-                            move |this, _, window, cx| {
-                                forms::attachment(
-                                    this.editor.clone(),
-                                    Some(rename_id.clone()),
-                                    window,
-                                    cx,
-                                )
-                            },
-                        )),
-                    )
-                    .child(
-                        icon_button(("remove-attachment", index), "x", "remove").on_click(
-                            cx.listener(move |this, _, _, cx| {
-                                this.editor.update(cx, |editor, cx| {
-                                    editor.remove_attachment(&remove_id);
-                                    cx.notify();
-                                })
-                            }),
-                        ),
-                    ),
+                Some(
+                    attachment
+                        .bytes
+                        .map_or_else(|| tr("ui.attachment_unavailable").to_string(), file_size),
+                ),
+                icon_button(
+                    ("attachment-menu", index),
+                    "ellipsis",
+                    "ui.attachment_actions",
+                )
+                .disabled(!self.editor.read(cx).editable() || self.editor.read(cx).busy())
+                .dropdown_menu(move |menu, _, _| {
+                    let rename = menu_editor.clone();
+                    let replace = menu_editor.clone();
+                    let remove = menu_editor.clone();
+                    let rename_store = menu_store.clone();
+                    let replace_store = menu_store.clone();
+                    let rename_id = rename_id.clone();
+                    let replace_id = replace_id.clone();
+                    let remove_id = remove_id.clone();
+                    menu.item(PopupMenuItem::new(tr("ui.rename_attachment")).on_click(
+                        move |_, window, cx| {
+                            forms::attachment(
+                                rename_store.clone(),
+                                rename.clone(),
+                                Some(rename_id.clone()),
+                                window,
+                                cx,
+                            )
+                        },
+                    ))
+                    .item(PopupMenuItem::new(tr("ui.replace_attachment")).on_click(
+                        move |_, window, cx| {
+                            forms::replace_attachment(
+                                replace_store.clone(),
+                                replace.clone(),
+                                replace_id.clone(),
+                                window,
+                                cx,
+                            )
+                        },
+                    ))
+                    .item(PopupMenuItem::new(tr("remove")).on_click(move |_, _, cx| {
+                        remove.update(cx, |editor, cx| {
+                            editor.remove_attachment(&remove_id);
+                            cx.notify();
+                        })
+                    }))
+                }),
                 cx,
             ));
         }

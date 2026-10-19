@@ -352,5 +352,7 @@
   "ui.load_image_url": "Загрузить по URL",
   "ui.move_entry": "Переместить запись",
   "ui.destination_group": "Группа назначения",
-  "ui.move": "Переместить"
+  "ui.move": "Переместить",
+  "ui.replace_attachment": "Заменить содержимое",
+  "ui.attachment_actions": "Действия с вложением"
 }

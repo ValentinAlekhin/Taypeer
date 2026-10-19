@@ -560,8 +560,13 @@ impl Inspector {
             let id = attachment.id.clone();
             let revision = revision.clone();
             result = result.child(super::details::attachment_row(
+                SharedString::from(format!("attachment-row-{}", attachment.id.as_str())),
                 &attachment.name,
-                None,
+                Some(
+                    attachment
+                        .bytes
+                        .map_or_else(|| tr("ui.attachment_unavailable").to_string(), file_size),
+                ),
                 icon_button(
                     SharedString::from(format!("export-{}", attachment.id.as_str())),
                     "download",

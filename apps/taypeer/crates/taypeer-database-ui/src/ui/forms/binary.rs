@@ -1,6 +1,7 @@
 //! Attachment, appearance and explicit icon input forms.
 use super::entry::submit_editor;
 use super::*;
+use taypeer_runtime::RuntimeError;
 
 fn binary_command(
     edit: taypeer_services::BinaryEdit,
@@ -17,12 +18,13 @@ fn binary_command(
 }
 
 pub(in crate::ui) fn attachment(
+    store: Entity<WorkspaceStore>,
     editor: Entity<EditorStore>,
     id: Option<taypeer_core::AttachmentId>,
     window: &mut Window,
     cx: &mut App,
 ) {
-    if !editor.read(cx).editable() || editor.read(cx).busy() {
+    if !current_editor(&store, &editor, cx) || editor.read(cx).busy() {
         return;
     }
     let operation = taypeer_services::new_operation_id().ok();
@@ -38,10 +40,17 @@ pub(in crate::ui) fn attachment(
         })
         .cloned()
     {
+        let store = store.downgrade();
         text_form(
             "ui.attachment",
             vec![("name", attachment.name, false)],
             Box::new(move |values, _, cx| {
+                let store = store
+                    .upgrade()
+                    .ok_or(FormError::Runtime(RuntimeError::Closed))?;
+                if !current_editor(&store, &editor, cx) {
+                    return Err(FormError::Runtime(RuntimeError::Closed));
+                }
                 require_name(&values[0])?;
                 submit_editor(
                     &editor,
@@ -62,35 +71,77 @@ pub(in crate::ui) fn attachment(
             cx,
         );
     } else {
-        let prompt = taypeer_ui::file_picker::open(
-            cx,
-            PathPromptOptions {
-                files: true,
-                directories: false,
-                multiple: false,
-                prompt: None,
-            },
-        );
-        let handle = window.window_handle();
-        cx.spawn(async move |cx| {
-            let selected = prompt.await;
-            let _ = handle.update(cx, |_, _, cx| {
-                if let Ok(Some(paths)) = selected
-                    && let Some(path) = paths.into_iter().next()
-                {
-                    editor.update(cx, |e, cx| {
-                        if e.connection().control.is_open() {
-                            e.binary(taypeer_services::BinaryEdit::Attachment(
-                                taypeer_services::AttachmentEdit::Add { path, name: None },
-                            ));
-                            cx.notify();
-                        }
-                    });
-                }
-            });
-        })
-        .detach();
+        pick_attachment(store, editor, None, window, cx);
     }
+}
+
+pub(in crate::ui) fn replace_attachment(
+    store: Entity<WorkspaceStore>,
+    editor: Entity<EditorStore>,
+    attachment: taypeer_core::AttachmentId,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    pick_attachment(store, editor, Some(attachment), window, cx);
+}
+
+fn current_editor(store: &Entity<WorkspaceStore>, editor: &Entity<EditorStore>, cx: &App) -> bool {
+    let store = store.read(cx);
+    !store.busy() && store.editor() == Some(editor) && editor.read(cx).editable()
+}
+
+fn pick_attachment(
+    store: Entity<WorkspaceStore>,
+    editor: Entity<EditorStore>,
+    replacing: Option<taypeer_core::AttachmentId>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if !current_editor(&store, &editor, cx) || editor.read(cx).busy() {
+        return;
+    }
+    let prompt = taypeer_ui::file_picker::open(
+        cx,
+        PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: None,
+        },
+    );
+    let handle = window.window_handle();
+    let store = store.downgrade();
+    let editor = editor.downgrade();
+    cx.spawn(async move |cx| {
+        let selected = prompt.await;
+        let _ = handle.update(cx, |_, _, cx| {
+            let (Some(store), Some(editor)) = (store.upgrade(), editor.upgrade()) else {
+                return;
+            };
+            if !current_editor(&store, &editor, cx) || editor.read(cx).busy() {
+                return;
+            }
+            editor.update(cx, |editor, cx| {
+                match selected {
+                    Ok(Some(paths)) => {
+                        if let Some(path) = paths.into_iter().next() {
+                            let edit = match replacing {
+                                Some(attachment) => {
+                                    taypeer_services::AttachmentEdit::Replace { attachment, path }
+                                }
+                                None => taypeer_services::AttachmentEdit::Add { path, name: None },
+                            };
+                            editor.binary(taypeer_services::BinaryEdit::Attachment(edit));
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(_) => editor.file_selection_failed(),
+                }
+                cx.notify();
+            });
+        });
+    })
+    .detach();
 }
 
 pub(in crate::ui) fn image_url(editor: Entity<EditorStore>, window: &mut Window, cx: &mut App) {

@@ -1402,12 +1402,21 @@ mod desktop {
         include!("ui/entry_move.rs");
     }
 
+    mod attachments {
+        use super::*;
+        include!("ui/attachments.rs");
+    }
+
     pub fn run() {
         let filters: Vec<_> = std::env::args()
             .skip(1)
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "attachment_replacement_preserves_identity_and_cancel",
+                attachments::attachment_replacement_preserves_identity_and_cancel,
+            ),
             (
                 "entry_move_preserves_identity_and_survives_reopening",
                 entry_move::entry_move_preserves_identity_and_survives_reopening,

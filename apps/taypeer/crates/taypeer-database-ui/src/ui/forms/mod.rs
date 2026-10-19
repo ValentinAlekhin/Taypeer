@@ -12,7 +12,7 @@ mod group;
 pub(in crate::ui) mod metadata;
 mod metadata_icon;
 mod move_entry;
-pub(super) use binary::{attachment, export_attachment, image_file, image_url};
+pub(super) use binary::{attachment, export_attachment, image_file, image_url, replace_attachment};
 pub use database::choose_file;
 pub(super) use database::database;
 pub(super) use entry::attribute;
