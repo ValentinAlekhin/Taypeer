@@ -115,4 +115,21 @@ views 'macOS UI' {
     taypeer.desktop.workspace -> taypeer.desktop.catalog 'Обновить подтверждённое дерево'
     taypeer.desktop.ui <- taypeer.desktop.workspace 'Сохранить выбор по ID; показать результат'
   }
+  dynamic view uiPasswordRotation {
+    title 'Смена мастер-пароля в desktop UI'
+    description 'Контракт следующего desktop-среза: docs/macos-ui.md. Владелец формы внутри workspace удерживает точный пароль и ID операции до подтверждения, безопасного отказа или блокировки. Ошибка после commit не означает отката; повтор завершает прежнюю операцию.'
+    taypeer.desktop.ui -> taypeer.desktop.workspace 'Открыть форму выбранной OPEN-БД на управляющем устройстве'
+    taypeer.desktop.workspace -> taypeer.desktop.runtime 'Заморозить пароль и Digest; передать RotatePassword без revoke'
+    taypeer.desktop.runtime -> taypeer.secretWorker 'Точный запрос текущего поколения через приватный IPC'
+    taypeer.secretWorker -> taypeer.sessions 'Проверить сессию, роль и administrative receipt'
+    taypeer.secretWorker -> taypeer.localCredentials 'Prepare новой эпохи до commit БД'
+    taypeer.secretWorker -> taypeer.coordinator 'Зашифрованная новая эпоха и exact receipt'
+    taypeer.coordinator -> taypeer.storage 'Надёжно сохранить подготовленное состояние БД'
+    taypeer.secretWorker -> taypeer.localCredentials 'Finalize после commit; exact retry не создаёт новую эпоху'
+    taypeer.secretWorker -> taypeer.host 'Подтвердить локальную финализацию до успешного ответа'
+    taypeer.desktop.runtime <- taypeer.secretWorker 'Успех только после Finalize либо типизированная ошибка'
+    taypeer.desktop.workspace <- taypeer.desktop.runtime 'Проверить БД, control, поколение и владельца; завершить либо удержать exact retry'
+    taypeer.desktop.ui <- taypeer.desktop.workspace 'Подтвердить успех до refresh; отмена неподтверждённой попытки недоступна'
+    taypeer.desktop.workspace <- taypeer.sessionGuard 'Lock очищает ввод и pending owner; поздний ответ не восстанавливает форму'
+  }
 }
