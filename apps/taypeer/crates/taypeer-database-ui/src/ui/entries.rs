@@ -71,6 +71,7 @@ struct EntryTableDelegate {
     sort: EntryColumn,
     descending: bool,
     projection: Option<RowProjection>,
+    layout_reset: u64,
 }
 
 impl EntryTableDelegate {
@@ -84,13 +85,14 @@ impl EntryTableDelegate {
             sort: EntryColumn::Title,
             descending: false,
             projection: None,
+            layout_reset: 0,
         };
         delegate.sync(cx);
         delegate
     }
 
     fn sync(&mut self, cx: &App) -> TableSync {
-        let (columns, sort, descending, projection, selected, rows) = {
+        let (columns, sort, descending, projection, selected, rows, layout_reset) = {
             let store = self.store.read(cx);
             let state = store.state();
             let catalog = store.catalog().read(cx);
@@ -129,10 +131,17 @@ impl EntryTableDelegate {
                 projection,
                 selected,
                 rows,
+                state.table_layout_reset,
             )
         };
 
-        let refresh_columns = self.rem_size != cx.theme().font_size
+        let reset_widths = self.layout_reset != layout_reset;
+        if reset_widths {
+            self.widths.clear();
+            self.layout_reset = layout_reset;
+        }
+        let refresh_columns = reset_widths
+            || self.rem_size != cx.theme().font_size
             || self.columns != columns
             || self.sort != sort
             || self.descending != descending;
@@ -623,7 +632,16 @@ impl Render for Entries {
                                             }),
                                     );
                                 }
-                                menu
+                                menu.separator().item(
+                                    PopupMenuItem::new(tr("ui.reset_table_layout")).on_click({
+                                        let target = menu_store.clone();
+                                        move |_, _, cx| {
+                                            target.update(cx, |store, cx| {
+                                                store.reset_table_layout(cx)
+                                            })
+                                        }
+                                    }),
+                                )
                             },
                         ),
                     ),

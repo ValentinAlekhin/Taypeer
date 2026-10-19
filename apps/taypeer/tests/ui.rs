@@ -1407,12 +1407,21 @@ mod desktop {
         include!("ui/attachments.rs");
     }
 
+    mod table_layout {
+        use super::*;
+        include!("ui/table_layout.rs");
+    }
+
     pub fn run() {
         let filters: Vec<_> = std::env::args()
             .skip(1)
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "resetting_table_layout_keeps_search_and_selection",
+                table_layout::resetting_table_layout_keeps_search_and_selection,
+            ),
             (
                 "attachment_replacement_preserves_identity_and_cancel",
                 attachments::attachment_replacement_preserves_identity_and_cancel,

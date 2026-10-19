@@ -290,6 +290,10 @@ impl WorkspaceStore {
         self.state.move_column(from, to);
         cx.notify();
     }
+    pub(crate) fn reset_table_layout(&mut self, cx: &mut Context<Self>) {
+        self.state.reset_table_layout();
+        cx.notify();
+    }
     pub(crate) fn watch<T: 'static>(
         &mut self,
         ticket: Ticket<T>,

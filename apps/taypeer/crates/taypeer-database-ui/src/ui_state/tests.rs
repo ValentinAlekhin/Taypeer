@@ -109,3 +109,25 @@ fn visible_columns_can_be_reordered_without_losing_the_title() {
     );
     assert!(nav.columns.contains(&Column::Title));
 }
+
+#[test]
+fn resetting_table_layout_preserves_the_current_search_and_sort() {
+    let mut nav = NavigationState {
+        query: "PUBLIC query".into(),
+        scope: SearchScope::AllUnlocked,
+        ..Default::default()
+    };
+    nav.sort_by(Column::Modified);
+    nav.move_column(2, 0);
+    nav.columns.push(Column::Url);
+    nav.reset_table_layout();
+    assert_eq!(
+        nav.columns,
+        vec![Column::Title, Column::Username, Column::Location]
+    );
+    assert_eq!(nav.table_layout_reset, 1);
+    assert_eq!(nav.query, "PUBLIC query");
+    assert_eq!(nav.scope, SearchScope::AllUnlocked);
+    assert_eq!(nav.sort, Column::Modified);
+    assert!(!nav.descending);
+}

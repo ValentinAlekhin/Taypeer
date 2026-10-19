@@ -354,5 +354,6 @@
   "ui.destination_group": "Группа назначения",
   "ui.move": "Переместить",
   "ui.replace_attachment": "Заменить содержимое",
-  "ui.attachment_actions": "Действия с вложением"
+  "ui.attachment_actions": "Действия с вложением",
+  "ui.reset_table_layout": "Сбросить раскладку"
 }

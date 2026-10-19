@@ -177,6 +177,7 @@ pub(crate) struct NavigationState {
     pub sort: Column,
     pub descending: bool,
     pub columns: Vec<Column>,
+    pub table_layout_reset: u64,
     pub tab: EntryTab,
     pub pending: Option<Destination>,
     pub bookmark: Option<SearchBookmark>,
@@ -196,6 +197,7 @@ impl Default for NavigationState {
             sort: Column::Title,
             descending: false,
             columns: vec![Column::Title, Column::Username, Column::Location],
+            table_layout_reset: 0,
             tab: EntryTab::Overview,
             pending: None,
             bookmark: None,
@@ -290,6 +292,10 @@ impl NavigationState {
         }
         let column = self.columns.remove(from);
         self.columns.insert(to, column);
+    }
+    pub fn reset_table_layout(&mut self) {
+        self.columns = vec![Column::Title, Column::Username, Column::Location];
+        self.table_layout_reset = self.table_layout_reset.wrapping_add(1);
     }
     pub fn rows(&self, catalog: &CatalogStore) -> Vec<(DatabaseId, EntryId)> {
         let mut rows = Vec::new();

@@ -354,5 +354,6 @@
   "ui.destination_group": "Destination group",
   "ui.move": "Move",
   "ui.replace_attachment": "Replace contents",
-  "ui.attachment_actions": "Attachment actions"
+  "ui.attachment_actions": "Attachment actions",
+  "ui.reset_table_layout": "Reset layout"
 }
