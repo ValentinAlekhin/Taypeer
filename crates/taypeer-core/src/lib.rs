@@ -4,6 +4,7 @@
 
 mod binary;
 pub use binary::*;
+pub mod password_quality;
 mod policy;
 pub use policy::{DatabasePolicy, PolicyError};
 mod compatibility;

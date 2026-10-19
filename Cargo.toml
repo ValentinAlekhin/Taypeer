@@ -15,6 +15,7 @@ rust-version = "1.97.1"
 publish = false
 
 [workspace.dependencies]
+zxcvbn = { version = "=3.1.1", default-features = false }
 directories = "=6.0.0"
 thiserror = "=2.0.18"
 wayland-server = "=0.31.13"
