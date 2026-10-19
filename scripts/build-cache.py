@@ -37,6 +37,29 @@ BUILD_COMMAND = re.compile(
     r"(?:^|[/\s])(?:cargo|rustc|rustdoc|qa\.py|check\.sh|build(?:-macos|-native)?\.sh|check-(?:linux-package|power-cut)\.sh|"
     r"gradlew?)(?:\s|$)|org\.gradle\.(?:wrapper\.GradleWrapperMain|launcher\.GradleMain)"
 )
+DEV_COMMAND = re.compile(r"(?:^|[/\s])dev\.py(?:\s|$)")
+
+
+def active_dev_command(command_line):
+    match = DEV_COMMAND.search(command_line)
+    if not match:
+        return False
+    arguments = command_line[match.end():].split()
+    options = arguments[:arguments.index("--")] if "--" in arguments else arguments
+    if not arguments or arguments[0] == "--dry-run" or any(option in options for option in ("-h", "--help")):
+        return False
+    if len(arguments) < 2:
+        return False
+    group, command = arguments[:2]
+    if group in ("check", "build", "run"):
+        return not command.startswith("-")
+    commands = {
+        "arch": ("dev", "build"),
+        "design": ("build", "verify", "export", "publish"),
+        "android": ("host", "test", "visual"),
+        "ui": ("compare",),
+    }
+    return command in commands.get(group, ()) and not (group == "ui" and "--list" in options)
 
 
 def checked_path(root, relative):
@@ -105,7 +128,7 @@ def active_builds(processes):
         if len(fields) != 2:
             continue
         pid, command_line = fields
-        if BUILD_COMMAND.search(command_line):
+        if BUILD_COMMAND.search(command_line) or active_dev_command(command_line):
             active.append(pid)
     return active
 

@@ -80,6 +80,28 @@ class BuildCacheTests(unittest.TestCase):
 """
         self.assertEqual(cache.active_builds(processes), ["10", "11", "12", "14", "16", "17", "18", "19", "20", "21", "22"])
 
+    def test_process_guard_covers_dev_workflows_between_child_processes(self):
+        commands = (
+            "check full", "check rust --package taypeer", "build desktop", "run desktop -- --help",
+            "arch dev", "arch build", "design build", "design verify", "design export", "design publish",
+            "android host", "android test --suite network", "android visual", "ui compare",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                processes = f"30 /usr/bin/python3 python3 /Volumes/Build Tools/scripts/dev.py {command}"
+                self.assertEqual(cache.active_builds(processes), ["30"])
+
+    def test_dev_cleanup_help_and_read_only_commands_do_not_block_cleanup(self):
+        commands = (
+            "", "--help", "check", "build", "run", "check rust --help", "android test -h",
+            "--dry-run check full", "--dry-run build desktop", "cache clean", "cache report", "cache check",
+            "arch format", "design status", "android doctor", "ui compare --list",
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                processes = f"30 /usr/bin/python3 python3 scripts/dev.py {command}"
+                self.assertEqual(cache.active_builds(processes), [])
+
     def test_size_does_not_follow_links_or_double_count_hard_links(self):
         path = self.directory("cache")
         outside = self.root / "preserved"

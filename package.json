@@ -12,7 +12,8 @@
   },
   "scripts": {
     "arch:dev": "likec4 serve architecture --listen 127.0.0.1",
-    "arch:check": "likec4 format --check architecture && likec4 validate architecture && node scripts/check-architecture.mjs && node --test scripts/check-doc-links.test.mjs",
+    "arch:check": "likec4 format --check architecture && likec4 validate architecture && node scripts/check-architecture.mjs",
+    "docs:check": "node scripts/check-doc-links.mjs && node --test scripts/check-doc-links.test.mjs",
     "arch:build": "likec4 build architecture -o artifacts/architecture --base ./ --use-hash-history",
     "arch:format": "likec4 format architecture",
     "arch:mcp": "likec4 mcp --stdio architecture"

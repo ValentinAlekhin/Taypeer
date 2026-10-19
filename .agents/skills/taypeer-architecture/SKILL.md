@@ -42,16 +42,20 @@ PR report or architecture commit is required for already authorized work.
 Run commands from the repository root, respecting its RTK instructions:
 
 ```sh
-pnpm arch:format
-pnpm arch:check
-pnpm arch:dev
+python3 scripts/dev.py arch format
+python3 scripts/dev.py check arch
+python3 scripts/dev.py arch dev
 ```
 
 Before implementation, full `pnpm exec likec4 validate architecture` must pass
 after a model change. File-scoped diagnostics help debugging but do not replace
-whole-model validation. After implementation reconcile the model and contracts,
-run `sh scripts/check.sh`, and visually inspect changed views. Build the viewer
-with `pnpm arch:build` when changing tooling or preparing a shareable artifact.
+whole-model validation. After implementation reconcile affected model elements
+and contracts. For model or architecture-tooling changes, run `check arch` and
+visually inspect affected views. Prose-only architecture guide changes need
+`check docs`; select checks for other changes with
+[taypeer-dev](../taypeer-dev/SKILL.md). A model or documentation edit alone does
+not require `check full`. Build the viewer with `arch build` when changing
+architecture tooling or preparing a shareable artifact.
 
 The checks validate documentation artifacts, not Rust behavior or the chronological
 order of edits. Report product tests separately; architecture tooling does not

@@ -38,7 +38,7 @@ jobs:
       - name: Install repository toolchain
         run: rustup show
       - name: Check architecture, documentation and Rust
-        run: sh scripts/check.sh
+        run: python3 scripts/dev.py check full
       - name: Upload UI failure diagnostics
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -49,7 +49,7 @@ jobs:
           retention-days: 7
       - name: Build architecture viewer
         if: runner.os == 'Linux'
-        run: pnpm arch:build
+        run: python3 scripts/dev.py arch build
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: runner.os == 'Linux'
         with:
@@ -90,7 +90,7 @@ jobs:
         run: |
           sg nix-users -c 'nix --extra-experimental-features "nix-command flakes" build .#taypeer --cores 2'
       - name: Check packaged private worker and fixture exclusion
-        run: sh scripts/check-linux-package.sh result
+        run: python3 scripts/dev.py check linux-package result
       - name: Verify encrypted sessions with packaged worker
         run: |
           sg nix-users -c 'nix --extra-experimental-features "nix-command flakes" develop -c env TAYPEER_PUBLIC_PORTABLE_WORKER="$PWD/result/bin/taypeer" cargo test -p taypeer-runtime host::portable_tests --locked -- --test-threads=1'

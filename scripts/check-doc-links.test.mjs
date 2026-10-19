@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createLinkChecker, parseDocument } from './check-doc-links.mjs';
+import { checkDocumentation, createLinkChecker, parseDocument } from './check-doc-links.mjs';
 
 test('Markdown links include reference links but exclude code examples', () => {
   const parsed = parseDocument('[first](a.md) and [second][doc]\n\n[doc]: <b file.md>\n\n```md\n[example](absent.md)\n```');
@@ -27,6 +27,30 @@ test('Broken files and anchors fail; encoded local paths work', () => {
     assert.match(checker.check('missing.md', from), /invalid local reference/);
     assert.match(checker.check('../', from), /outside repository/);
     assert.equal(checker.check('https://example.invalid/doc#anchor', from), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('Documentation discovers direct skills in order and leaves archived reports out', () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'taypeer-docs-'));
+  try {
+    for (const directory of ['spikes', 'docs/archive', '.agents/skills/z-last', '.agents/skills/a-first', '.agents/skills/without-skill']) {
+      mkdirSync(path.join(root, directory), { recursive: true });
+    }
+    for (const file of ['README.md', 'AGENTS.md', 'CONTEXT.md', 'spec.md', 'spikes/README.md', 'docs/z.md', 'docs/a.md']) {
+      writeFileSync(path.join(root, file), '# Home\n');
+    }
+    writeFileSync(path.join(root, '.agents/skills/a-first/SKILL.md'), '[Home](../../../README.md#home)\n');
+    writeFileSync(path.join(root, '.agents/skills/z-last/SKILL.md'), '[Broken](missing.md)\n');
+    writeFileSync(path.join(root, 'docs/archive/old.md'), '[Archived](missing.md)\n');
+    writeFileSync(path.join(root, 'spikes/old-report.md'), '[Archived](missing.md)\n');
+
+    const result = checkDocumentation(root);
+    assert.deepEqual(result.documents, ['README.md', 'AGENTS.md', 'CONTEXT.md', 'spec.md', 'spikes/README.md',
+      '.agents/skills/a-first/SKILL.md', '.agents/skills/z-last/SKILL.md', 'docs/a.md', 'docs/z.md']);
+    assert.equal(result.errors.length, 1);
+    assert.match(result.errors[0], /^\.agents\/skills\/z-last\/SKILL\.md: invalid local reference missing\.md:/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

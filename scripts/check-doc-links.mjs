@@ -1,5 +1,6 @@
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import GithubSlugger from 'github-slugger';
 
@@ -59,4 +60,33 @@ export function createLinkChecker(root) {
     }
   }
   return { check, document };
+}
+
+export function checkDocumentation(root) {
+  const skills = readdirSync(path.join(root, '.agents/skills'), { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && existsSync(path.join(root, '.agents/skills', entry.name, 'SKILL.md')))
+    .map(entry => `.agents/skills/${entry.name}/SKILL.md`).sort();
+  const documents = ['README.md', 'AGENTS.md', 'CONTEXT.md', 'spec.md', 'spikes/README.md',
+    ...skills,
+    ...readdirSync(path.join(root, 'docs')).filter(f => f.endsWith('.md')).sort().map(f => `docs/${f}`)];
+  const checker = createLinkChecker(root);
+  const errors = [];
+  for (const name of documents) {
+    const file = path.join(root, name);
+    for (const reference of checker.document(file).links) {
+      const error = checker.check(reference, file);
+      if (error) errors.push(`${name}: ${error}`);
+    }
+  }
+  return { documents, errors };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { documents, errors } = checkDocumentation(fileURLToPath(new URL('../', import.meta.url)));
+  if (errors.length) {
+    for (const error of errors) console.error(error);
+    process.exitCode = 1;
+  } else {
+    console.log(`Documentation: ${documents.length} Markdown documents and local references checked.`);
+  }
 }

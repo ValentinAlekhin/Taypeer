@@ -1,4 +1,3 @@
-import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LikeC4 } from 'likec4';
@@ -7,18 +6,6 @@ import { createLinkChecker } from './check-doc-links.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const checker = createLinkChecker(root);
 const errors = [];
-const docs = ['README.md', 'AGENTS.md', 'CONTEXT.md', 'spec.md', 'spikes/README.md',
-  '.agents/skills/taypeer-architecture/SKILL.md',
-  '.agents/skills/taypeer-rust/SKILL.md',
-  ...readdirSync(path.join(root, 'docs')).filter(f => f.endsWith('.md')).map(f => `docs/${f}`)];
-
-for (const name of docs) {
-  const file = path.join(root, name);
-  for (const reference of checker.document(file).links) {
-    const error = checker.check(reference, file);
-    if (error) errors.push(`${name}: ${error}`);
-  }
-}
 
 const likec4 = await LikeC4.fromWorkspace(path.join(root, 'architecture'), { watch: false });
 try {
@@ -49,7 +36,7 @@ try {
     for (const error of errors) console.error(error);
     process.exitCode = 1;
   } else {
-    console.log(`Architecture: ${Object.keys(model.elements).length} elements, ${Object.keys(model.views).length} views; ${docs.length} Markdown documents and model references checked.`);
+    console.log(`Architecture: ${Object.keys(model.elements).length} elements, ${Object.keys(model.views).length} views; model references checked.`);
   }
 } finally {
   await likec4.dispose();
