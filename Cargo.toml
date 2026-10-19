@@ -69,10 +69,10 @@ taypeer-services = { path = "crates/taypeer-services" }
 automerge = "=0.7.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rust-i18n = "3"
+rust-i18n = "=4.2.2"
 toml = "0.9"
 chrono = "0.4"
-gpui-kit = { git = "https://github.com/longbridge/gpui-kit", rev = "21f6ce6097c686e98e0ca62ff6178bb4612541a1" }
+gpui-kit = { git = "https://github.com/longbridge/gpui-kit", rev = "67265a36e260ffe03c5aaebdcd8d654dbf892eab" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -341,5 +341,8 @@
   "ui.icon_search": "Поиск значков",
   "ui.icons_not_found": "Значки не найдены",
   "ui.icon_selected": "Выбран:",
-  "ui.select_icon": "Выбрать"
+  "ui.select_icon": "Выбрать",
+  "gpui_component.Settings.search_placeholder": "Поиск настроек",
+  "ui.settings_appearance": "Внешний вид",
+  "ui.device_settings_description": "Настройки этого устройства"
 }

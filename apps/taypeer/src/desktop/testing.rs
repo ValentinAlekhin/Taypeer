@@ -63,7 +63,7 @@ impl Session {
                 if png {
                     gpui_kit::platform::current_headless_renderer()
                 } else {
-                    None
+                    Ok(None)
                 }
             },
         );

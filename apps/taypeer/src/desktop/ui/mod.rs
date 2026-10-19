@@ -20,6 +20,7 @@ use taypeer_database_ui::{
     DatabaseSettings, Destination, Entries, Header, Inspector, Route, SessionView, Sidebar,
     WorkspaceStore,
 };
+mod command_surface;
 
 actions!(
     ui,
@@ -34,6 +35,7 @@ actions!(
     ]
 );
 pub(super) fn bind(cx: &mut App) {
+    command_surface::register(cx);
     cx.bind_keys([
         KeyBinding::new(
             &taypeer_desktop_platform::primary_shortcut("n"),
@@ -448,83 +450,6 @@ impl Render for AppView {
             .text_color(cx.theme().foreground)
             .text_sm()
             .track_focus(&self.focus)
-            .key_context("Taypeer")
-            .capture_key_down(cx.listener(|this, _, _, cx| this.store.read(cx).activity()))
-            .capture_any_mouse_down(cx.listener(|this, _, _, cx| this.store.read(cx).activity()))
-            .on_action(cx.listener(|this, _: &FocusSearch, window, cx| {
-                if window.has_active_dialog(cx) {
-                    return;
-                }
-                if this.store.read(cx).is_unlocked() {
-                    this.entries
-                        .update(cx, |entry, cx| entry.focus_search(window, cx));
-                }
-            }))
-            .on_action(cx.listener(|this, _: &SaveEntry, window, cx| {
-                if window.has_active_dialog(cx) && !this.store.read(cx).is_metadata_editing() {
-                    return;
-                }
-                this.store.update(cx, |store, cx| {
-                    store.save(cx);
-                });
-            }))
-            .on_action(cx.listener(|this, _: &EditEntry, window, cx| {
-                if window.has_active_dialog(cx) {
-                    return;
-                }
-                this.store.update(cx, |store, cx| store.begin_edit(cx))
-            }))
-            .on_action(cx.listener(|this, _: &NewEntry, window, cx| {
-                if window.has_active_dialog(cx) {
-                    return;
-                }
-                this.store.update(cx, |store, cx| {
-                    store.navigate(Destination::NewEntry, window, cx)
-                })
-            }))
-            .on_action(cx.listener(|this, _: &LockDatabase, window, cx| {
-                this.store.update(cx, |store, cx| store.lock(window, cx))
-            }))
-            .on_action(cx.listener(|this, _: &CancelEditing, window, cx| {
-                if window.has_active_dialog(cx) {
-                    return;
-                }
-                this.store.update(cx, |store, cx| {
-                    if store.route() == Route::Settings {
-                        store.settings(cx);
-                    } else {
-                        store.navigate(Destination::CancelEdit, window, cx);
-                    }
-                });
-            }))
-            .on_action(cx.listener(|this, _: &ShowSettings, window, cx| {
-                if window.has_active_dialog(cx) {
-                    return;
-                }
-                this.store.update(cx, |store, cx| store.settings(cx))
-            }))
-            .on_action(cx.listener(|this, _: &OpenDatabase, window, cx| {
-                if window.has_active_dialog(cx) {
-                    return;
-                }
-                database::choose_file(this.store.clone(), window, cx)
-            }))
-            .on_action(cx.listener(|this, _: &CreateDatabase, window, cx| {
-                if window.has_active_dialog(cx) {
-                    return;
-                }
-                this.store.update(cx, |store, cx| {
-                    store.navigate(Destination::CreateDatabase, window, cx)
-                })
-            }))
-            .on_action(cx.listener(|this, _: &CloseWindow, window, cx| {
-                if window.has_active_dialog(cx) {
-                    return;
-                }
-                this.store.update(cx, |store, cx| {
-                    store.navigate(Destination::Quit, window, cx)
-                })
-            }))
             .child(self.header.clone())
             .child(div().flex_1().min_h_0().child(body))
             .child(
@@ -579,7 +504,5 @@ impl Render for AppView {
                         )
                     }),
             )
-            .children(Root::render_dialog_layer(window, cx))
-            .children(Root::render_notification_layer(window, cx))
     }
 }

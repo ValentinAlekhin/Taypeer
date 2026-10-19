@@ -341,5 +341,8 @@
   "ui.icon_search": "Search icons",
   "ui.icons_not_found": "No matching icons",
   "ui.icon_selected": "Selected:",
-  "ui.select_icon": "Choose"
+  "ui.select_icon": "Choose",
+  "gpui_component.Settings.search_placeholder": "Search settings",
+  "ui.settings_appearance": "Appearance",
+  "ui.device_settings_description": "Settings for this device"
 }

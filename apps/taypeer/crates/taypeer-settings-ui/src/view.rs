@@ -10,6 +10,7 @@ use gpui_kit::{
         input::{InputEvent, InputState},
         menu::{DropdownMenu, PopupMenuItem},
         select::{Select, SelectEvent, SelectItem, SelectState},
+        setting::{SettingField, SettingGroup, SettingItem, SettingPage, Settings},
         *,
     },
     *,
@@ -17,11 +18,6 @@ use gpui_kit::{
 use taypeer_ui::FormError;
 use taypeer_ui::{forms, style::*};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum SettingsTab {
-    Device,
-    Database,
-}
 #[derive(Clone)]
 struct SettingChoice {
     key: &'static str,
@@ -37,61 +33,24 @@ impl SelectItem for SettingChoice {
     }
 }
 type SettingSelect = SelectState<Vec<SettingChoice>>;
-fn row(label: &str, value: impl IntoElement, cx: &App) -> AnyElement {
-    div()
-        .px_6()
-        .child(forms::form_row(label, None, value, cx))
-        .into_any_element()
-}
-fn preference_button(id: &'static str, label: &str, value: SharedString, cx: &App) -> Button {
+fn preference_button(id: &'static str, label: &str, value: SharedString) -> Button {
     Button::new(id)
-        .ghost()
-        .w_full()
-        .h(rems(2.))
-        .px(rems(0.625))
-        .rounded(cx.theme().radius)
-        .bg(cx.theme().title_bar)
-        .text_color(cx.theme().foreground)
+        .outline()
+        .with_size(Size::Medium)
         .accessibility_label(tr(label))
         .dropdown_caret(true)
-        .child(
-            div()
-                .text_size(rems(13. / 16.))
-                .font_weight(FontWeight::NORMAL)
-                .child(value),
-        )
+        .label(value)
 }
 fn select_control(
     state: &Entity<SettingSelect>,
     id: &'static str,
     label: &str,
-    cx: &App,
 ) -> Select<Vec<SettingChoice>> {
     Select::new(state)
         .id(id)
         .accessibility_label(tr(label))
-        .appearance(false)
         .with_size(Size::Medium)
-        .w_full()
-        .h(rems(2.))
-        .px(rems(0.625))
-        .border_0()
-        .rounded(rems(0.25))
-        .bg(cx.theme().title_bar)
-        .text_size(rems(13. / 16.))
-        .font_weight(FontWeight::NORMAL)
-        .text_color(cx.theme().foreground)
-}
-fn settings_section(title: &str, top: f32) -> AnyElement {
-    div()
-        .px_6()
-        .pt(rems(top))
-        .pb_4()
-        .text_size(rems(1.))
-        .line_height(rems(1.5))
-        .font_weight(FontWeight::MEDIUM)
-        .child(tr(title))
-        .into_any_element()
+        .w(rems(10.))
 }
 fn choices(options: &[(&'static str, &'static str)]) -> Vec<SettingChoice> {
     options
@@ -158,8 +117,6 @@ fn relay_choice(relay: &crate::local_settings::RelayPreference) -> &'static str 
 pub struct SettingsView<H: SettingsHost> {
     store: Entity<H>,
     preferences: Entity<PreferencesStore>,
-    tab: SettingsTab,
-    scroll: ScrollHandle,
     database: AnyView,
     device_name: Entity<InputState>,
     device_name_dirty: bool,
@@ -363,9 +320,7 @@ impl<H: SettingsHost> SettingsView<H> {
         Self {
             store,
             preferences,
-            tab: SettingsTab::Device,
             database,
-            scroll: ScrollHandle::new(),
             device_name,
             device_name_dirty: false,
             device_name_pending: false,
@@ -376,146 +331,175 @@ impl<H: SettingsHost> SettingsView<H> {
             _subscriptions: subscriptions,
         }
     }
-    fn device(&self, cx: &mut Context<Self>) -> AnyElement {
-        let prefs = self.preferences.read(cx).values();
-        let language = prefs.language;
-        let theme = prefs.theme;
-        let size = prefs.font_size;
-        let languages = self.preferences.clone();
-        let themes = self.preferences.clone();
-        let sizes = self.preferences.clone();
+    fn setting(
+        &self,
+        label: &'static str,
+        render: fn(&Self, &mut Window, &mut Context<Self>) -> AnyElement,
+        cx: &Context<Self>,
+    ) -> SettingItem {
+        let view = cx.entity().downgrade();
+        SettingItem::new(
+            tr(label),
+            SettingField::render(move |_, window, cx| {
+                view.update(cx, |this, cx| render(this, window, cx))
+                    .unwrap_or_else(|_| div().into_any_element())
+            }),
+        )
+    }
+    fn device_name_control(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         v_flex()
-            .py_5()
+            .w(rems(20.))
+            .max_w_full()
             .gap_1()
-            .max_w(rems(53.))
-            .child(row(
-                "ui.device_name",
-                v_flex()
-                    .gap_1()
-                    .child(
-                        field(&self.device_name, "ui.device_name")
-                            .id("device-name")
-                            .disabled(
-                                self.store.read(cx).settings_busy(cx) || self.device_name_pending,
-                            )
-                            .when(self.device_name_error.is_some(), |input| {
-                                input.border_1().border_color(cx.theme().danger)
-                            }),
-                    )
-                    .when_some(self.device_name_error, |el, error| {
-                        el.child(
-                            div()
-                                .id("device-name-error")
-                                .test_support()
-                                .aria_label(tr(error.key()))
-                                .text_xs()
-                                .text_color(cx.theme().danger)
-                                .child(tr(error.key())),
-                        )
-                    }),
-                cx,
-            ))
-            .child(row(
-                "language",
-                preference_button("language", "language", language.label().into(), cx)
-                    .dropdown_menu(move |mut menu, _, _| {
-                        for language in Language::ALL {
-                            let target = languages.clone();
-                            menu = menu.item(PopupMenuItem::new(language.label()).on_click(
-                                move |_, window, cx| {
-                                    target.update(cx, |prefs, cx| {
-                                        prefs.set_language(language, window, cx)
-                                    })
-                                },
-                            ));
-                        }
-                        menu
-                    }),
-                cx,
-            ))
-            .child(row(
-                "theme",
-                preference_button("theme", "theme", tr(theme.key()), cx).dropdown_menu(
-                    move |mut menu, _, _| {
-                        for theme in ThemePreference::ALL {
-                            let target = themes.clone();
-                            menu = menu.item(PopupMenuItem::new(tr(theme.key())).on_click(
-                                move |_, window, cx| {
-                                    target
-                                        .update(cx, |prefs, cx| prefs.set_theme(theme, window, cx))
-                                },
-                            ));
-                        }
-                        menu
-                    },
-                ),
-                cx,
-            ))
-            .child(row(
-                "font",
-                preference_button("font-size", "font", size.to_string().into(), cx).dropdown_menu(
-                    move |mut menu, _, _| {
-                        for size in FONT_SIZES {
-                            let target = sizes.clone();
-                            menu = menu.item(PopupMenuItem::new(size.to_string()).on_click(
-                                move |_, window, cx| {
-                                    target.update(cx, |prefs, cx| prefs.set_font(size, window, cx))
-                                },
-                            ));
-                        }
-                        menu
-                    },
-                ),
-                cx,
-            ))
-            .child(row(
-                "ui.auto_lock",
-                select_control(&self.idle, "autolock", "ui.auto_lock", cx)
-                    .disabled(self.store.read(cx).settings_busy(cx)),
-                cx,
-            ))
-            .child(row(
-                "ui.clipboard_timeout",
-                select_control(
-                    &self.clipboard,
-                    "clipboard-timeout",
-                    "ui.clipboard_timeout",
-                    cx,
-                )
-                .disabled(self.store.read(cx).settings_busy(cx)),
-                cx,
-            ))
-            .when(cfg!(target_os = "macos"), |column| {
-                column
-                    .child(settings_section("ui.touch_id", 1.25))
-                    .child(row(
-                        "ui.biometric",
-                        default_button("biometric")
-                            .disabled(true)
-                            .label(tr("ui.touch_id_unavailable")),
-                        cx,
-                    ))
-            })
-            .child(settings_section("ui.connection", 0.75))
-            .child(row(
-                "ui.relay",
-                select_control(&self.relay, "relay", "ui.relay", cx).disabled(
-                    self.store.read(cx).settings_busy(cx) || self.store.read(cx).exchange_busy(cx),
-                ),
-                cx,
-            ))
             .child(
-                div()
-                    .ml(rems(11.5))
-                    .mt_2()
-                    .text_xs()
-                    .text_color(cx.theme().muted_foreground)
-                    .child(tr("ui.relay_hint")),
+                field(&self.device_name, "ui.device_name")
+                    .id("device-name")
+                    .disabled(self.store.read(cx).settings_busy(cx) || self.device_name_pending)
+                    .when(self.device_name_error.is_some(), |input| {
+                        input.border_1().border_color(cx.theme().danger)
+                    }),
             )
-            .when_some(self.preferences.read(cx).error(), |el, error| {
-                el.child(div().p_4().text_color(cx.theme().danger).child(tr(error)))
+            .when_some(self.device_name_error, |el, error| {
+                el.child(
+                    div()
+                        .id("device-name-error")
+                        .test_support()
+                        .aria_label(tr(error.key()))
+                        .text_xs()
+                        .text_color(cx.theme().danger)
+                        .child(tr(error.key())),
+                )
             })
             .into_any_element()
+    }
+    fn language_control(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let language = self.preferences.read(cx).values().language;
+        let preferences = self.preferences.clone();
+        preference_button("language", "language", language.label().into())
+            .dropdown_menu(move |mut menu, _, _| {
+                for language in Language::ALL {
+                    let target = preferences.clone();
+                    menu = menu.item(PopupMenuItem::new(language.label()).on_click(
+                        move |_, window, cx| {
+                            target.update(cx, |prefs, cx| prefs.set_language(language, window, cx))
+                        },
+                    ));
+                }
+                menu
+            })
+            .into_any_element()
+    }
+    fn theme_control(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let theme = self.preferences.read(cx).values().theme;
+        let preferences = self.preferences.clone();
+        preference_button("theme", "theme", tr(theme.key()))
+            .dropdown_menu(move |mut menu, _, _| {
+                for theme in ThemePreference::ALL {
+                    let target = preferences.clone();
+                    menu = menu.item(PopupMenuItem::new(tr(theme.key())).on_click(
+                        move |_, window, cx| {
+                            target.update(cx, |prefs, cx| prefs.set_theme(theme, window, cx))
+                        },
+                    ));
+                }
+                menu
+            })
+            .into_any_element()
+    }
+    fn font_control(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let size = self.preferences.read(cx).values().font_size;
+        let preferences = self.preferences.clone();
+        preference_button("font-size", "font", size.to_string().into())
+            .dropdown_menu(move |mut menu, _, _| {
+                for size in FONT_SIZES {
+                    let target = preferences.clone();
+                    menu = menu.item(PopupMenuItem::new(size.to_string()).on_click(
+                        move |_, window, cx| {
+                            target.update(cx, |prefs, cx| prefs.set_font(size, window, cx))
+                        },
+                    ));
+                }
+                menu
+            })
+            .into_any_element()
+    }
+    fn idle_control(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        select_control(&self.idle, "autolock", "ui.auto_lock")
+            .disabled(self.store.read(cx).settings_busy(cx))
+            .into_any_element()
+    }
+    fn clipboard_control(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        select_control(&self.clipboard, "clipboard-timeout", "ui.clipboard_timeout")
+            .disabled(self.store.read(cx).settings_busy(cx))
+            .into_any_element()
+    }
+    fn biometric_control(&self, _: &mut Window, _: &mut Context<Self>) -> AnyElement {
+        default_button("biometric")
+            .disabled(true)
+            .label(tr("ui.touch_id_unavailable"))
+            .into_any_element()
+    }
+    fn relay_control(&self, _: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        select_control(&self.relay, "relay", "ui.relay")
+            .disabled(
+                self.store.read(cx).settings_busy(cx) || self.store.read(cx).exchange_busy(cx),
+            )
+            .into_any_element()
+    }
+    fn page(&self, title: &'static str) -> SettingPage {
+        let mut header = div().gap_2().line_height(rems(1.25));
+        SettingPage::new(tr(title))
+            .resettable(false)
+            .header_style(header.style())
+    }
+    fn device_page(&self, cx: &Context<Self>) -> SettingPage {
+        let mut protection = SettingGroup::new()
+            .title(tr("ui.protection"))
+            .item(self.setting("ui.auto_lock", Self::idle_control, cx))
+            .item(self.setting("ui.clipboard_timeout", Self::clipboard_control, cx));
+        if cfg!(target_os = "macos") {
+            protection = protection.item(self.setting("ui.touch_id", Self::biometric_control, cx));
+        }
+        let mut device = SettingGroup::new()
+            .title(tr("ui.device"))
+            .item(self.setting("ui.device_name", Self::device_name_control, cx));
+        if let Some(error) = self.preferences.read(cx).error() {
+            device = device.item(
+                SettingItem::render(move |_, _, cx| {
+                    div().text_color(cx.theme().danger).child(tr(error))
+                })
+                .keywords([tr("settings")]),
+            );
+        }
+        self.page("ui.device")
+            .icon(icon("monitor"))
+            .description(tr("ui.device_settings_description"))
+            .default_open(true)
+            .groups([
+                device,
+                SettingGroup::new()
+                    .title(tr("ui.settings_appearance"))
+                    .item(self.setting("language", Self::language_control, cx))
+                    .item(self.setting("theme", Self::theme_control, cx))
+                    .item(self.setting("font", Self::font_control, cx)),
+                protection,
+                SettingGroup::new().title(tr("ui.connection")).item(
+                    self.setting("ui.relay", Self::relay_control, cx)
+                        .description(tr("ui.relay_hint")),
+                ),
+            ])
+    }
+    fn database_page(&self) -> SettingPage {
+        let database = self.database.clone();
+        self.page("ui.database").icon(icon("database")).group(
+            SettingGroup::new().title(tr("ui.database_info")).item(
+                SettingItem::render(move |_, _, _| database.clone()).keywords([
+                    tr("ui.database"),
+                    tr("ui.database_info"),
+                    tr("ui.protection"),
+                ]),
+            ),
+        )
     }
     fn interval(&self, clipboard: bool, window: &mut Window, cx: &mut Context<Self>) {
         let initial = if clipboard {
@@ -561,61 +545,35 @@ impl<H: SettingsHost> SettingsView<H> {
 }
 impl<H: SettingsHost> Render for SettingsView<H> {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let content = if self.tab == SettingsTab::Device {
-            self.device(cx)
-        } else {
-            self.database.clone().into_any_element()
-        };
-        v_flex()
+        let language = self.preferences.read(cx).values().language;
+        let mut sidebar = div()
+            .bg(cx.theme().button)
+            .text_color(cx.theme().muted_foreground)
+            .font_weight(FontWeight::NORMAL);
+        div()
+            .id("settings-view")
+            .test_support()
             .size_full()
+            .relative()
             .font_weight(FontWeight::NORMAL)
             .child(
-                h_flex()
-                    .h(rems(2.75))
-                    .px_6()
-                    .border_b_1()
-                    .border_color(cx.theme().border)
-                    .child(
-                        div()
-                            .flex_1()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(tr("settings")),
-                    )
-                    .child(
-                        icon_button("close-settings", "x", "close").on_click(cx.listener(
-                            |this, _, _, cx| {
-                                this.store.update(cx, |store, cx| {
-                                    store.settings(cx);
-                                })
-                            },
-                        )),
-                    ),
+                Settings::new(SharedString::from(format!(
+                    "desktop-settings-{}",
+                    language.code()
+                )))
+                .sidebar_width(px(250.))
+                .sidebar_style(sidebar.style())
+                .with_size(Size::Medium)
+                .with_group_variant(group_box::GroupBoxVariant::Outline)
+                .pages([self.device_page(cx), self.database_page()]),
             )
-            .child(
-                tabs(
-                    "settings-tabs",
-                    &["ui.device", "ui.database"],
-                    usize::from(self.tab == SettingsTab::Database),
-                    cx,
-                )
-                .on_click(cx.listener(|this, index, _, cx| {
-                    this.tab = if *index == 0 {
-                        SettingsTab::Device
-                    } else {
-                        SettingsTab::Database
-                    };
-                    cx.notify();
-                })),
-            )
-            .child(
-                div()
-                    .id("settings-scroll")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .track_scroll(&self.scroll)
-                    .child(content),
-            )
+            .child(div().absolute().top_3().right_4().child(
+                icon_button("close-settings", "x", "close").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.store.update(cx, |store, cx| store.settings(cx));
+                    },
+                )),
+            ))
     }
 }
 
@@ -683,11 +641,7 @@ pub fn settings_preview(window: &mut Window, cx: &mut App) -> AnyView {
         } else {
             Language::English
         },
-        theme: if cx.theme().mode.is_dark() {
-            ThemePreference::Dark
-        } else {
-            ThemePreference::Light
-        },
+        theme: ThemePreference::System,
         font_size: f32::from(window.rem_size()).round() as u8,
         ..Default::default()
     };

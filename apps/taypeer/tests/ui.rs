@@ -1180,7 +1180,7 @@ mod desktop {
         resumed.wait("device settings opened", |window, _| {
             window.try_find("font-size").is_some()
         });
-        resumed.update(|window, cx| window.within("settings-tabs").click(1usize, cx));
+        resumed.update(|window, cx| window.within("settings-sidebar").click("0-1", cx));
         resumed.pump();
         resumed.wait("database settings available", |window, _| {
             window.try_find("database-info").is_some()
@@ -1211,7 +1211,7 @@ mod desktop {
         final_open.wait("device settings reopened", |window, _| {
             window.try_find("font-size").is_some()
         });
-        final_open.update(|window, cx| window.within("settings-tabs").click(1usize, cx));
+        final_open.update(|window, cx| window.within("settings-sidebar").click("0-1", cx));
         final_open.pump();
         final_open.wait("database metadata survives reopening", |window, _| {
             let snapshots = gpui_kit::base::test_support::snapshots(window);
@@ -1363,12 +1363,29 @@ mod desktop {
         include!("ui/icon_picker.rs");
     }
 
+    mod settings_layout {
+        include!("ui/settings_layout.rs");
+    }
+
+    mod command_surface {
+        use super::*;
+        include!("ui/command_surface.rs");
+    }
+
     pub fn run() {
         let filters: Vec<_> = std::env::args()
             .skip(1)
             .filter(|arg| !arg.starts_with("--"))
             .collect();
         let scenarios: &[(&str, fn())] = &[
+            (
+                "modal_focus_keeps_window_lock_shortcut",
+                command_surface::modal_focus_keeps_window_lock_shortcut,
+            ),
+            (
+                "settings_sidebar_search_and_locked_access",
+                settings_layout::settings_sidebar_search_and_locked_access,
+            ),
             (
                 "full_lucide_picker_searches_selects_and_saves",
                 icon_picker::full_lucide_picker_searches_selects_and_saves,
