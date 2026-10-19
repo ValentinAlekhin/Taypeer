@@ -31,6 +31,18 @@ impl LaunchProfile {
         Self(path)
     }
 }
+/// Explicit credential backend for an isolated synthetic UI scenario.
+#[cfg(all(
+    any(target_os = "macos", target_os = "linux"),
+    feature = "ui-test-support"
+))]
+#[derive(Clone, Copy)]
+pub enum TestProfile {
+    /// Legacy PUBLIC file credentials used by existing scenarios.
+    Fixture,
+    /// Production password-backed credentials inside the scenario's temporary profile.
+    Portable,
+}
 /// Isolated launch paths used only by synthetic UI scenarios.
 #[cfg(all(
     any(target_os = "macos", target_os = "linux"),
@@ -42,6 +54,8 @@ pub struct TestLaunch {
     pub preferences: std::path::PathBuf,
     /// Explicit worker executable.
     pub worker: std::path::PathBuf,
+    /// Credential backend, selected before the host acquires the isolated profile.
+    pub profile: TestProfile,
 }
 #[cfg(all(
     any(target_os = "macos", target_os = "linux"),
@@ -62,6 +76,15 @@ impl TestLaunch {
         Self {
             preferences,
             worker,
+            profile: TestProfile::Fixture,
+        }
+    }
+    /// Select production portable credentials in explicitly isolated test paths.
+    pub fn new_portable(preferences: std::path::PathBuf, worker: std::path::PathBuf) -> Self {
+        Self {
+            preferences,
+            worker,
+            profile: TestProfile::Portable,
         }
     }
 }

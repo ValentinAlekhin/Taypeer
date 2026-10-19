@@ -30,9 +30,9 @@ pub use protocol::{Command, RuntimeError, erase_view};
 pub use recovery::{
     PendingRecovery, RecoveryIntent, RecoveryPhase, RecoveryPublication, RecoverySource,
 };
-#[cfg(feature = "ui-test-support")]
-pub use worker::run_test_worker;
 pub use worker::run_worker;
+#[cfg(feature = "ui-test-support")]
+pub use worker::{run_test_portable_worker, run_test_worker};
 
 use host::{Callbacks, HostContext};
 use process::Client;

@@ -14,6 +14,7 @@ use crate::{
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use taypeer_services::{DatabaseService, SessionToken};
 use zeroize::Zeroize;
@@ -30,11 +31,13 @@ pub fn run_worker(
         open_native,
         crate::profile::NativeProfile::load,
         true,
+        |_, value| Ok(value),
     )
 }
 
 type LoadProfile =
     fn(&std::path::Path) -> Result<crate::profile::NativeProfile, crate::profile::ProfileError>;
+type RotationAck = fn(&Path, Value) -> Result<Value, RuntimeError>;
 
 /// Serve synthetic UI fixtures with explicitly selected file credentials.
 #[cfg(feature = "ui-test-support")]
@@ -56,6 +59,31 @@ pub fn run_test_worker(
         },
         crate::profile::NativeProfile::load_test,
         true,
+        |_, value| Ok(value),
+    )
+}
+
+/// Serve PUBLIC fixtures with production portable credentials and explicit test faults.
+#[cfg(feature = "ui-test-support")]
+pub fn run_test_portable_worker(
+    reader: impl Read + Send + 'static,
+    writer: impl Write + Send + 'static,
+) -> Result<(), RuntimeError> {
+    run_with_profile(
+        reader,
+        writer,
+        |boot, channel, service| {
+            open_profile(
+                boot,
+                channel,
+                service,
+                crate::profile::NativeProfile::load,
+                |port| Box::new(faults::Persistence(port)),
+            )
+        },
+        crate::profile::NativeProfile::load,
+        true,
+        faults::rotation_ack,
     )
 }
 
@@ -75,6 +103,7 @@ fn run_with_open(
         open,
         crate::profile::NativeProfile::load,
         false,
+        |_, value| Ok(value),
     )
 }
 
@@ -88,6 +117,7 @@ fn run_with_profile(
     ) -> Result<SessionToken, RuntimeError>,
     load: LoadProfile,
     profile_credentials: bool,
+    rotation_ack: RotationAck,
 ) -> Result<(), RuntimeError> {
     let (reader, _lifetime) = input::Incoming::start(reader);
     let channel = Arc::new(Mutex::new(Channel::new(reader, writer)));
@@ -220,6 +250,7 @@ fn run_with_profile(
         &boot,
         load,
         profile_credentials,
+        rotation_ack,
     );
     // EOF and protocol errors also revoke access. A broken parent cannot receive
     // a draft failure, but the process must still stop holding the document.
@@ -367,6 +398,7 @@ fn serve(
     boot: &Boot,
     load: LoadProfile,
     profile_credentials: bool,
+    rotation_ack: RotationAck,
 ) -> Result<(), RuntimeError> {
     let profile = if profile_credentials {
         Some(load(&boot.profile)?)
@@ -407,7 +439,7 @@ fn serve(
                 password,
                 revoke,
             } => {
-                if let Some(profile) = portable_profile {
+                let result = if let Some(profile) = portable_profile {
                     let root = service
                         .session_authority(session)?
                         .root()
@@ -445,7 +477,8 @@ fn serve(
                             revoke,
                         },
                     )
-                }
+                };
+                result.and_then(|value| rotation_ack(&boot.path, value))
             }
             Command::SetDatabasePolicy {
                 operation,

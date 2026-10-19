@@ -21,16 +21,40 @@ fn portable_child() {
     std::process::exit(if result.is_ok() { 0 } else { 70 });
 }
 
-struct Launcher;
+#[cfg(feature = "ui-test-support")]
+#[test]
+#[ignore = "Private worker helper invoked by portable PUBLIC fault scenarios"]
+fn portable_fault_child() {
+    if std::env::var_os("TAYPEER_PUBLIC_PORTABLE").is_none() {
+        return;
+    }
+    println!("\n{MARKER}");
+    std::io::stdout().flush().unwrap();
+    let result = crate::run_test_portable_worker(std::io::stdin(), std::io::stdout());
+    std::process::exit(if result.is_ok() { 0 } else { 70 });
+}
+
+enum Launcher {
+    Production,
+    #[cfg(feature = "ui-test-support")]
+    PublicFaults,
+}
 impl ProcessLauncher for Launcher {
     fn launch(&self) -> Result<ProcessConnection, RuntimeError> {
-        if let Some(path) = std::env::var_os("TAYPEER_PUBLIC_PORTABLE_WORKER") {
+        if matches!(self, Self::Production)
+            && let Some(path) = std::env::var_os("TAYPEER_PUBLIC_PORTABLE_WORKER")
+        {
             return crate::platform::DesktopLauncher(Path::new(&path)).launch();
         }
+        let helper = match self {
+            Self::Production => "host::portable_tests::portable_child",
+            #[cfg(feature = "ui-test-support")]
+            Self::PublicFaults => "host::portable_tests::portable_fault_child",
+        };
         let mut child = Process::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
-                "host::portable_tests::portable_child",
+                helper,
                 "--ignored",
                 "--nocapture",
                 "--test-threads=1",
@@ -70,7 +94,7 @@ fn open(
     create: bool,
 ) -> Result<Worker, RuntimeError> {
     host.open_with_launcher(
-        &Launcher,
+        &Launcher::Production,
         path,
         password.to_owned(),
         create.then(|| taypeer_services::CreateDatabase {
@@ -304,6 +328,111 @@ fn password_rotation_confirms_local_credentials_before_success() {
     assert!(open(&host, &path, "PUBLIC portable prior password", false).is_err());
     let mut worker = open(&host, &path, "PUBLIC portable rotated password", false).unwrap();
     assert!(info(&mut worker).writable);
+    worker.close().unwrap();
+}
+
+#[cfg(feature = "ui-test-support")]
+#[test]
+fn rotation_postcommit_ack_fault_retries_exactly_after_finalization() {
+    let directory = tempfile::tempdir().unwrap();
+    let profile = directory.path().join("PUBLIC ack profile");
+    let path = directory.path().join("PUBLIC ack rotation.taypeer");
+    let host = RuntimeHost::new(&profile).unwrap();
+    let mut worker = host
+        .open_with_launcher(
+            &Launcher::PublicFaults,
+            &path,
+            "PUBLIC prior ACK password".into(),
+            Some(taypeer_services::CreateDatabase {
+                name: "PUBLIC ACK database".into(),
+                description: None,
+                policy: Default::default(),
+            }),
+        )
+        .unwrap();
+    let database = worker.database_id().clone();
+    let prior_epoch = ArchiveSnapshot::open(&path, None)
+        .unwrap()
+        .chain()
+        .head()
+        .epoch;
+    let prior_ciphertext = std::fs::read(&path).unwrap();
+    let marker = path.with_extension("rotation-ack-once");
+    std::fs::write(&marker, b"PUBLIC postcommit ACK fault").unwrap();
+    let mut rejected = Command::RotatePassword {
+        operation: Digest::of(b"PUBLIC rejected ACK rotation"),
+        password: zeroize::Zeroizing::new(b"PUBLIC prior ACK password".to_vec()),
+        revoke: None,
+    };
+    let rejection = worker.request(&rejected);
+    rejected.erase_input();
+    assert_eq!(
+        rejection,
+        Err(taypeer_services::ServiceError::InvalidInput.into())
+    );
+    assert!(
+        marker.exists(),
+        "a rejected command must not consume the ACK fault"
+    );
+    assert_eq!(std::fs::read(&path).unwrap(), prior_ciphertext);
+
+    let mut command = Command::RotatePassword {
+        operation: Digest::of(b"PUBLIC exact ACK rotation"),
+        password: zeroize::Zeroizing::new(b"PUBLIC next ACK password".to_vec()),
+        revoke: None,
+    };
+    assert_eq!(
+        worker.request(&command),
+        Err(taypeer_services::ServiceError::Credentials.into())
+    );
+    assert!(worker.control().is_open());
+    assert!(!marker.exists());
+    let rotated_epoch = ArchiveSnapshot::open(&path, None)
+        .unwrap()
+        .chain()
+        .head()
+        .epoch;
+    assert_eq!(rotated_epoch, prior_epoch + 1);
+    let context = host.context.for_database(&database).unwrap();
+    assert_eq!(
+        context
+            .profile
+            .load_state::<u64>("credential_final")
+            .unwrap(),
+        Some(rotated_epoch)
+    );
+    assert_eq!(
+        context
+            .profile
+            .load_state::<Option<u64>>("credential_prepared")
+            .unwrap(),
+        Some(None)
+    );
+    let rotated_ciphertext = std::fs::read(&path).unwrap();
+    let retried = worker.request(&command);
+    command.erase_input();
+    retried.unwrap();
+    assert!(worker.control().is_open());
+    assert_eq!(std::fs::read(&path).unwrap(), rotated_ciphertext);
+    assert_eq!(
+        ArchiveSnapshot::open(&path, None)
+            .unwrap()
+            .chain()
+            .head()
+            .epoch,
+        rotated_epoch
+    );
+    worker.close().unwrap();
+    drop(worker);
+    drop(context);
+    drop(host);
+
+    let host = RuntimeHost::new(&profile).unwrap();
+    assert!(open(&host, &path, "PUBLIC prior ACK password", false).is_err());
+    let mut worker = open(&host, &path, "PUBLIC next ACK password", false).unwrap();
+    let information = info(&mut worker);
+    assert!(information.managing);
+    assert_eq!(information.name, "PUBLIC ACK database");
     worker.close().unwrap();
 }
 

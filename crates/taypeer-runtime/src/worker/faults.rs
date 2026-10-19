@@ -36,6 +36,18 @@ pub(super) fn discard(port: &impl CipherPersistence) -> Result<(), Error> {
     }
     port.discard_draft()
 }
+/// Lose only the ACK of a successful real rotation; the marker is consumed once.
+#[cfg(feature = "ui-test-support")]
+pub(super) fn rotation_ack(
+    path: &Path,
+    value: serde_json::Value,
+) -> Result<serde_json::Value, crate::RuntimeError> {
+    match std::fs::remove_file(path.with_extension("rotation-ack-once")) {
+        Ok(()) => Err(taypeer_services::ServiceError::Credentials.into()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(value),
+        Err(_) => Err(crate::cipher_ipc::storage(Error::Io)),
+    }
+}
 impl<T: CipherPersistence> CipherPersistence for Persistence<T> {
     fn snapshot(&self) -> Result<ArchiveSnapshot, Error> {
         self.0.snapshot()

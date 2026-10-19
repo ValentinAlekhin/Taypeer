@@ -159,7 +159,11 @@ impl AppView {
         #[cfg(feature = "ui-test-support")]
         let backend = if let Some(config) = cx.try_global::<taypeer_ui::TestLaunch>() {
             profile.and_then(|profile| {
-                crate::backend::Backend::configured(profile, config.worker.clone(), true)
+                crate::backend::Backend::configured(
+                    profile,
+                    config.worker.clone(),
+                    matches!(config.profile, taypeer_ui::TestProfile::Fixture),
+                )
             })
         } else {
             profile.and_then(crate::backend::Backend::new)

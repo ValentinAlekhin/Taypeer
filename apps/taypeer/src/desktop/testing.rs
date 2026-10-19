@@ -24,12 +24,36 @@ impl Session {
         Self::with_viewport(directory, worker, scenario, size(px(1320.), px(820.)))
     }
 
+    /// Use production portable credentials in the scenario's isolated profile.
+    pub fn new_portable(directory: &Path, worker: &Path, scenario: &'static str) -> Self {
+        Self::with_launch(
+            directory,
+            scenario,
+            size(px(1320.), px(820.)),
+            TestLaunch::new_portable(directory.join("preferences.toml"), worker.to_owned()),
+        )
+    }
+
     /// Create an isolated real AppView at an explicit logical viewport.
     pub fn with_viewport(
         directory: &Path,
         worker: &Path,
         scenario: &'static str,
         viewport: Size<Pixels>,
+    ) -> Self {
+        Self::with_launch(
+            directory,
+            scenario,
+            viewport,
+            TestLaunch::new(directory.join("preferences.toml"), worker.to_owned()),
+        )
+    }
+
+    fn with_launch(
+        directory: &Path,
+        scenario: &'static str,
+        viewport: Size<Pixels>,
+        launch: TestLaunch,
     ) -> Self {
         assert!(
             viewport.width >= px(1100.) && viewport.height >= px(720.),
@@ -71,10 +95,7 @@ impl Session {
         cx.update(|cx| {
             taypeer_ui::fonts::register(cx).expect("bundled UI font must load");
             cx.set_global(LaunchProfile::new(Some(profile)));
-            cx.set_global(TestLaunch::new(
-                directory.join("preferences.toml"),
-                worker.to_owned(),
-            ));
+            cx.set_global(launch);
             gpui_kit::init(cx);
             cx.set_global(Platform::fixture());
             picker.install(cx);
