@@ -135,10 +135,10 @@ model {
       metadata { source 'crates/taypeer-services/src/generator.rs'; contract 'spec.md' }
     }
     passwordQuality = component 'Оценка вводимого мастер-пароля' {
-      #planned
+      #partial
       technology 'Rust; taypeer-core; zxcvbn'
       description 'Чистая оценка словарей и шаблонов ввода, отдельная от энтропии генератора. Возвращает только уровень и признак оценки префикса; не изменяет и не запрещает пароль, не хранит токены или текст.'
-      metadata { source 'crates/taypeer-core/src/lib.rs'; contract 'docs/macos-ui.md' }
+      metadata { source 'crates/taypeer-core/src/password_quality.rs'; contract 'docs/macos-ui.md' }
     }
     theme = component 'Тема и локальные настройки' {
       #partial
