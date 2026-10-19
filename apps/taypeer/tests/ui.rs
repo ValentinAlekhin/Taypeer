@@ -1473,6 +1473,10 @@ mod desktop {
                 forms_composition::multiline_attribute_protection_and_keep_survive_reopening,
             ),
             (
+                "trash_layout_keeps_toolbar_and_actions_in_view",
+                trash::trash_layout_keeps_toolbar_and_actions_in_view,
+            ),
+            (
                 "trash_restores_a_group_with_its_retained_entries",
                 trash::trash_restores_a_group_with_its_retained_entries,
             ),

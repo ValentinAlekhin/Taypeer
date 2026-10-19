@@ -404,6 +404,7 @@ impl AppView {
         }
         if route == Route::Trash && unlocked {
             return h_flex()
+                .items_stretch()
                 .size_full()
                 .child(
                     div()
@@ -413,7 +414,7 @@ impl AppView {
                         .child(self.sidebar.clone()),
                 )
                 .when_some(state.trash_view(), |el, trash| {
-                    el.child(div().flex_1().min_w_0().child(trash))
+                    el.child(div().flex_1().min_w_0().min_h_0().h_full().child(trash))
                 })
                 .into_any_element();
         }

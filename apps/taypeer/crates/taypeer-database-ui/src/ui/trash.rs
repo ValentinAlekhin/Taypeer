@@ -672,13 +672,23 @@ impl Render for TrashView {
         let ready = matches!(self.phase, Phase::Ready);
         let writable = self.writable(cx);
         let selected = self.selected_row();
+        let table_size = gpui_kit::component::Size::Medium;
+        let rows = self.table.read(cx).delegate().0.len();
+        // The padded empty state needs more space than one ordinary table row.
+        let table_height =
+            table_size.table_row_height() * if rows == 0 { 4. } else { rows as f32 + 1. };
         v_flex()
             .id("trash-screen")
             .test_support()
             .size_full()
+            .min_h_0()
+            .min_w_0()
             .child(
                 h_flex()
+                    .id("trash-toolbar")
+                    .test_support()
                     .h(rems(2.75))
+                    .flex_shrink_0()
                     .px_6()
                     .items_center()
                     .gap_2()
@@ -708,12 +718,22 @@ impl Render for TrashView {
                     .gap_6()
                     .child(
                         div()
-                            .h(rems(15.))
-                            .child(DataTable::new(&self.table).bordered(false).stripe(false)),
+                            .id("trash-table-region")
+                            .test_support()
+                            .flex_1()
+                            .min_h_0()
+                            .max_h(table_height)
+                            .child(
+                                DataTable::new(&self.table)
+                                    .with_size(table_size)
+                                    .bordered(false)
+                                    .stripe(false),
+                            ),
                     )
                     .when_some(selected, |body, row| {
                         body.child(
                             v_flex()
+                                .flex_shrink_0()
                                 .gap_4()
                                 .child(
                                     div()

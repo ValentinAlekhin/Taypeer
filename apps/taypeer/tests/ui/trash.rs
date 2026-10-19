@@ -88,6 +88,74 @@ fn restore_selected(app: &mut Session) {
     restored(app);
 }
 
+pub(super) fn trash_layout_keeps_toolbar_and_actions_in_view() {
+    for (width, height, font) in [(1100., 720., 14), (1320., 820., 16), (1440., 980., 18)] {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::write(
+            directory.path().join("preferences.toml"),
+            format!("language = \"ru\"\ntheme = \"dark\"\nfont_size = {font}\ngroup_width = 224\nentry_width = 520\n"),
+        )
+        .unwrap();
+        let mut app = Session::with_viewport(
+            directory.path(),
+            Path::new(env!("CARGO_BIN_EXE_taypeer-ui-worker")),
+            "trash-layout",
+            gpui_kit::size(gpui_kit::px(width), gpui_kit::px(height)),
+        );
+        create(&mut app, &directory.path().join("PUBLIC trash layout.taypeer"));
+        create_entry(&mut app);
+        trash_group(&mut app);
+        show_trash(&mut app);
+        choose_trash(&mut app, "PUBLIC group");
+        app.update(|window, _| {
+            let toolbar = window.find("trash-toolbar").bounds();
+            let table = window.find("trash-table-region").bounds();
+            let selection = window.find("trash-selection").bounds();
+            let restore = window.find("restore-trash").bounds();
+            assert!(toolbar.origin.y < gpui_kit::px(64.));
+            assert!(table.origin.y >= toolbar.bottom());
+            assert!(table.origin.y - toolbar.bottom() <= gpui_kit::px(32.));
+            assert!(table.size.height < gpui_kit::px(200.));
+            assert!(selection.origin.y >= table.bottom());
+            assert!(selection.origin.y - table.bottom() <= gpui_kit::px(32.));
+            assert!(restore.bottom() < gpui_kit::px(height - 28.));
+        });
+        restore_selected(&mut app);
+        app.update(|window, _| {
+            assert!(window.find("trash-empty").visible());
+            assert!(window.find("trash-toolbar").bounds().origin.y < gpui_kit::px(64.));
+            let table = window.find("trash-table-region").bounds();
+            assert!(table.size.height < gpui_kit::px(200.));
+            assert!(window.find("trash-empty").bounds().bottom() <= table.bottom());
+        });
+        if width == 1100. {
+            app.update(|window, cx| {
+                window.click(tree_rows(window).into_iter().next().unwrap(), cx);
+            });
+            app.pump();
+            for index in 0..20 {
+                click(&mut app, "new-entry");
+                fill(&mut app, "field-name", &format!("PUBLIC overflow {index:02}"));
+                click(&mut app, "save-entry");
+                app.wait("overflow fixture entry is saved", |window, _| {
+                    window.try_find("save-entry").is_none()
+                        && window.try_find("edit-entry").is_some()
+                });
+            }
+            trash_group(&mut app);
+            show_trash(&mut app);
+            app.update(|window, _| {
+                let table = window.find("trash-table-region").bounds();
+                let restore = window.find("restore-trash");
+                assert!(table.size.height > gpui_kit::px(300.));
+                assert!(restore.visible());
+                assert!(restore.bounds().origin.y >= table.bottom());
+                assert!(restore.bounds().bottom() < gpui_kit::px(height - 28.));
+            });
+        }
+    }
+}
+
 pub(super) fn trash_restores_a_group_with_its_retained_entries() {
     let directory = tempfile::tempdir().unwrap();
     let mut app = portable(directory.path(), "trash-group-restore");
