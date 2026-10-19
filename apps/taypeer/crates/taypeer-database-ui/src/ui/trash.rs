@@ -550,7 +550,14 @@ impl Render for TrashDialog {
         let mut body = v_flex().id("trash-review").test_support().gap_4();
         if let Phase::Choosing { row, select, .. } = &state.phase {
             body = body
-                .child(row.name.clone())
+                .child(
+                    div()
+                        .id("trash-destination-name")
+                        .test_support()
+                        .aria_label(row.name.clone())
+                        .truncate()
+                        .child(row.name.clone()),
+                )
                 .child(
                     Form::horizontal().child(
                         Field::new()
