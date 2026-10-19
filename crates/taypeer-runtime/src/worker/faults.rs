@@ -6,6 +6,28 @@ use std::{
 use taypeer_storage::{ArchiveSnapshot, CipherPersistence, EncryptedObject, Error, PreparedCommit};
 use taypeer_trust::{ControlChain, Digest};
 pub(super) struct Persistence<T>(pub T);
+
+/// Refuse exactly one PUBLIC attribute command before any draft mutation.
+#[cfg(feature = "ui-test-support")]
+pub(super) fn reject_attribute_once(
+    path: &Path,
+    command: &mut crate::Command,
+) -> Result<(), crate::RuntimeError> {
+    if !matches!(command, crate::Command::PatchAttribute { .. }) {
+        return Ok(());
+    }
+    match std::fs::remove_file(path.with_extension("attribute-fail-once")) {
+        Ok(()) => {
+            command.erase_input();
+            Err(crate::cipher_ipc::storage(Error::Io))
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(_) => {
+            command.erase_input();
+            Err(crate::RuntimeError::Transport)
+        }
+    }
+}
 fn marker(port: &impl CipherPersistence, suffix: &str) -> bool {
     port.path().with_extension(suffix).exists()
 }

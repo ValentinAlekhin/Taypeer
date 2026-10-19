@@ -30,7 +30,7 @@ pub fn run_worker(
         writer,
         open_native,
         crate::profile::NativeProfile::load,
-        true,
+        WorkerMode::Production,
         |_, value| Ok(value),
     )
 }
@@ -38,6 +38,26 @@ pub fn run_worker(
 type LoadProfile =
     fn(&std::path::Path) -> Result<crate::profile::NativeProfile, crate::profile::ProfileError>;
 type RotationAck = fn(&Path, Value) -> Result<Value, RuntimeError>;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum WorkerMode {
+    Production,
+    #[cfg(feature = "ui-test-support")]
+    PublicFixture,
+    #[cfg(test)]
+    InProcessTest,
+}
+impl WorkerMode {
+    fn profile_credentials(self) -> bool {
+        match self {
+            Self::Production => true,
+            #[cfg(feature = "ui-test-support")]
+            Self::PublicFixture => true,
+            #[cfg(test)]
+            Self::InProcessTest => false,
+        }
+    }
+}
 
 /// Serve synthetic UI fixtures with explicitly selected file credentials.
 #[cfg(feature = "ui-test-support")]
@@ -58,7 +78,7 @@ pub fn run_test_worker(
             )
         },
         crate::profile::NativeProfile::load_test,
-        true,
+        WorkerMode::PublicFixture,
         |_, value| Ok(value),
     )
 }
@@ -82,7 +102,7 @@ pub fn run_test_portable_worker(
             )
         },
         crate::profile::NativeProfile::load,
-        true,
+        WorkerMode::PublicFixture,
         faults::rotation_ack,
     )
 }
@@ -102,7 +122,7 @@ fn run_with_open(
         writer,
         open,
         crate::profile::NativeProfile::load,
-        false,
+        WorkerMode::InProcessTest,
         |_, value| Ok(value),
     )
 }
@@ -116,7 +136,7 @@ fn run_with_profile(
         &mut DatabaseService,
     ) -> Result<SessionToken, RuntimeError>,
     load: LoadProfile,
-    profile_credentials: bool,
+    mode: WorkerMode,
     rotation_ack: RotationAck,
 ) -> Result<(), RuntimeError> {
     let (reader, _lifetime) = input::Incoming::start(reader);
@@ -249,7 +269,7 @@ fn run_with_profile(
         &session,
         &boot,
         load,
-        profile_credentials,
+        mode,
         rotation_ack,
     );
     // EOF and protocol errors also revoke access. A broken parent cannot receive
@@ -397,10 +417,10 @@ fn serve(
     session: &SessionToken,
     boot: &Boot,
     load: LoadProfile,
-    profile_credentials: bool,
+    mode: WorkerMode,
     rotation_ack: RotationAck,
 ) -> Result<(), RuntimeError> {
-    let profile = if profile_credentials {
+    let profile = if mode.profile_credentials() {
         Some(load(&boot.profile)?)
     } else {
         None
@@ -411,6 +431,20 @@ fn serve(
             .lock()
             .map_err(|_| RuntimeError::Transport)?
             .read()?;
+        #[cfg(feature = "ui-test-support")]
+        let command = {
+            let mut command = command;
+            if mode == WorkerMode::PublicFixture
+                && let Err(error) = faults::reject_attribute_once(&boot.path, &mut command)
+            {
+                channel
+                    .lock()
+                    .map_err(|_| RuntimeError::Transport)?
+                    .response(Err(error))?;
+                continue;
+            }
+            command
+        };
         let lock = matches!(command, Command::Lock);
         let credential_rotation = portable_profile.is_some()
             && matches!(
