@@ -20,7 +20,7 @@ IPC, отзыв сессий, Android-потоки и диагностика. Э
 | Medium: MAC state без wipe | У уже используемого `poly1305 0.8.0` не был включён `zeroize`; Drop состояния gated этой feature. [Storage dependency](../crates/taypeer-storage/Cargo.toml) теперь явно включает её через workspace, без новых пакетов/версий | Оба lock/feature graph обновлены; формат не меняется, AEAD и корпус проверяются прежними регрессиями |
 | Medium: HChaCha temporaries без wipe | В `chacha20 0.9.1` feature `zeroize` не охватывала временный подключ и рабочее состояние HChaCha. [Локальный патч RustCrypto](../vendor/README.md) добавляет им владельцев `Zeroizing`, сохраняя алгоритм и API | Upstream HChaCha/ChaCha/XChaCha vectors с feature on/off, storage-регрессии и frozen stable1-корпус |
 | Medium: read-ahead приватного IPC | Обычный `BufReader` оставлял дополнительную копию plaintext JSON в heap host. [PipeActor](../crates/taypeer-runtime/src/process.rs) читает кадры сразу в zeroizing-буферы | Actor-регрессия с двумя кадрами проверяет точные чтения header/payload без захвата следующего кадра |
-| Medium: Android callback buffer | Rust `Vec` после чтения приватного потока освобождался без wipe. [Reader](../apps/taypeer-android/native/src/document/session.rs) сразу владеет им через `Zeroizing` | Границы 64 КиБ, частичная порция, EOF, ошибка и oversized-отказ без копирования |
+| Medium: Android callback buffer | Rust `Vec` после чтения приватного потока освобождался без wipe. `Reader` в проверенном срезе сразу владеет им через `Zeroizing` | Границы 64 КиБ, частичная порция, EOF, ошибка и oversized-отказ без копирования |
 | Low: секреты в Debug | `EntryPatch` печатал введённые значения, включая пароль. [Debug](../crates/taypeer-services/src/patch.rs) теперь целиком redacted; фактический production logging такого объекта не найден | Обычный и вложенный pretty Debug не содержат PUBLIC-маркер ввода |
 | Durability: новые ancestor directories | Синхронизация leaf не подтверждала имена промежуточных каталогов credentials/joins. [Portable profile](../crates/taypeer-runtime/src/profile/portable.rs) подтверждает всю цепочку внутри предоставленного профиля, включая повтор после ошибки | Явная граница профиля, отказ в середине, повтор на уже видимых каталогах и symlink наружу без создания/смены прав внешних каталогов |
 
@@ -63,9 +63,9 @@ Feature-off сохраняет прежнее поведение; новых all
 сохранённая рядом контрольная отметка сама по себе не защищает от её
 совместного отката с БД.
 
-Остаются открыты вся граница копий UniFFI/JVM/renderer, память целевых устройств,
+Остаются открыты вся граница копий UI/renderer, память целевых устройств,
 swap/core dumps, системный буфер и lifecycle, длительный fuzzing и физическая
-power-cut приёмка APFS/NTFS/Android. Rust 1.97.1 на Apple уже реализует
+power-cut приёмка APFS/NTFS. Rust 1.97.1 на Apple уже реализует
 `File::sync_all` через `F_FULLFSYNC`; это не измерение поведения накопителя при
 отключении питания. Различия проверок и команды — в [power-cut](power-cut.md),
 датированные результаты — в [testing](testing.md).

@@ -1,8 +1,6 @@
 // REFERENCE ONLY — not an additional compiled Android test.
 // Snapshot of the actual PUBLIC Native seed +69 clone generator before corpus adoption.
-// Paste this exact method into ImageIconUiTest in an isolated checkout with the
-// original class fixtures/imports; README.md records the command and capture contract.
-// Original: apps/taypeer-android/app/src/androidTest/java/dev/taypeer/ImageIconUiTest.kt
+// Archived with ImageIconUiTest.kt and its fixtures in revision e061e96.
 // Dependencies: compose/createAndroidComposeRule<MainActivity>, PublicDocumentUiFixture,
 // svg below, IconStageExecutor/NativeIconStageExecutor, DocumentState and bridge APIs.
 // svg = """<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><rect width="32" height="16" fill="#14dc28"/></svg>""".toByteArray()

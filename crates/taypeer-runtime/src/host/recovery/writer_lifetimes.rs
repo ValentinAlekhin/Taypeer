@@ -29,7 +29,7 @@ impl WriterLifetimes {
         if writers.iter().any(|(active, _)| active == path) {
             return Err(crate::cipher_ipc::storage(taypeer_storage::Error::Busy));
         }
-        // A new local/Binder writer cannot pass acquire between closure verification,
+        // A new writer cannot pass acquire between closure verification,
         // coordinator removal and catalog publication. No worker/control lock is held.
         adopt()
     }

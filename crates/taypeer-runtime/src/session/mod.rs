@@ -28,7 +28,7 @@ pub enum LockReason {
     Sleep,
     /// Platform session was locked.
     SystemLocked,
-    /// Android application left the foreground.
+    /// Application left the foreground.
     Background,
     /// Admission, epoch or authority became invalid.
     Authority,

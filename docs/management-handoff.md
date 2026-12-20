@@ -1,12 +1,11 @@
-# Передача управления между устройствами Android
+# Передача управления между устройствами
 
-Двусторонний сценарий реализован общим runtime owner, Native Android bridge и
-Compose `ManagementState` / `ManagementScreen`. Это контракт с отдельно
-указанными доказательствами; приёмка Android UI остаётся отдельной.
+Протокол реализован в общем Rust runtime. Подключение desktop UI остаётся
+в [плане](roadmap.md#desktop-незавершённые-функции).
 Для проверки сетевого сценария нужны оба устройства.
 [Требования к синхронизации](../spec.md#синхронизация-и-доверенные-устройства)
 описаны в спецификации. Восстановление нового доверенного набора
-имеет отдельный [контракт](runtime.md#восстановление-управления-на-android).
+имеет отдельный [контракт](runtime.md#восстановление-управления).
 
 ## Основа и границы
 
@@ -22,8 +21,7 @@ Compose `ManagementState` / `ManagementScreen`. Это контракт с от�
 намерения до проверки роли повторяющего переход устройства. Это позволяет
 бывшему управляющему подтвердить прежний результат без новой передачи.
 `DatabaseService::transfer_management` публикует control и зашифрованный baseline
-через единственный coordinator. Эти правила переиспользуются; Kotlin их не
-воспроизводит, новых ключей или видов подписи этот сценарий не вводит.
+через единственный coordinator. Сценарий использует существующие ключи и подписи.
 
 Общий `consent_management` только возвращает подпись, не сохраняет решение
 получателя. Решение принадлежит Runtime owner; ManagementProposal/Status дополняют
@@ -56,7 +54,7 @@ Host связывает локальное действие с конкретн�
 список `SessionController.statuses()` полезен для инвалидирования, но не позволяет
 выбрать произвольный worker вместо явно открытой сессии пользователя.
 Внутри runtime это регистрация существующего `Weak<Client>` текущего процесса;
-она не удерживает worker живым, не экспортируется UniFFI и не является callback UI.
+она не удерживает worker живым и не передаётся UI.
 `OpenManagementBasis` читается одной последовательной командой общего сервиса:
 он содержит root/control, локальную identity, управляющего и подтверждённый
 применённый baseline. Проверка роли и совместимости остаётся общей Rust-проверкой.
@@ -81,7 +79,7 @@ Status различает сохранённое согласие и текущ�
 решения хранится как состояние, не как бесконечно открытый RPC. Отвечающий handler
 не держит mutex coordinator или worker command queue во время ожидания UI/сети.
 Проверки независимого контроля доступа не ждут command I/O. Ни один mutex процесса
-не удерживается ради предотвращения блокировки телефона.
+не удерживается ради предотвращения блокировки устройства.
 
 Ответ о готовности описывает момент проверенного обмена. Удалённое устройство
 может заблокироваться сразу после него; протокол не обещает непрерывную доступность
@@ -133,7 +131,7 @@ blob/baseline ещё не применён. Такой head показывает
 он не разрешает административные действия. Общий manager guard и
 `OpenManagementBasis` обязаны требовать подтверждённое применение baseline
 соответствующей цепочки. Это проверяется в сервисе, в том числе для ротации,
-политики и приглашения, а не только отключением кнопки Android.
+политики и приглашения.
 
 Общий `OpenManagementBasis` сверяет принятую worker основу с текущими
 control, baseline, checkpoint и fingerprint persistence port. `can_manage` и
@@ -177,9 +175,6 @@ Lock, фон, закрытие worker и смена поколения неме�
 
 ## Минимальные интерфейсы и владельцы реализации
 
-Имена ниже фиксируют ответственность слоёв; реализация Native ABI проверяется
-отдельной сборкой и Android instrumentation, а не наличием методов в исходниках.
-
 | Слой | Минимальное изменение |
 | --- | --- |
 | `taypeer-trust/control.rs` | Переиспользовать HandoffConsent, admit_transport, exact transition receipt. Новый формат Control и новая криптография не требуются. |
@@ -187,8 +182,8 @@ Lock, фон, закрытие worker и смена поколения неме�
 | `taypeer-runtime/management_handoff.rs`, host/profile | Единственный owner намерений и фазовых квитанций, weak generation-bound worker registration, versioned protected persistence, reconcile/restart/status. Worker command/author остаётся внутри isolated процесса. |
 | `taypeer-sync/wire.rs`, `node.rs` | Ограниченные Proposal/Status/Ready запросы и коррелированные Pending/Accepted/Rejected/Applied ответы. authenticated peer берётся из Connection; fresh Ready не кешируется между соединениями. Новый wire-aware backend без workflow возвращает Unsupported. Действительно старый wire decoder может закрыть stream; Protocol/Transport остаётся неоднозначным отказом, не ложным success или доказательством Unsupported. |
 | Runtime network backend | Узкий dispatcher перед существующим ciphertext coordinator: handoff вызывает owner, остальные команды делегируются coordinator. Handler сохраняет Pending/решение до ACK и не открывает БД автоматически. |
-| Native `document/management.rs`, Host bridge | DocumentSession: `proposeManagement(recipient, operation)`, `acceptManagement(intent)`, `rejectManagement(intent)`; Host: `managementHandoffs(database)`, `retryManagement(intent)`, явный `managementStatus(intent)`. Host retry продолжает committed delivery без worker, а до commit требует зарегистрированную текущую OPEN-capability и иначе возвращает NeedsUnlock. Typed `ManagementPeerStatusView` отделяет durable phase от fresh Locked/PendingApply/Ready; подпись consent и произвольные author commands не экспортируются Kotlin. |
-| Kotlin state/Compose | Удержать immutable запрос и UI generation; показать actual role/phase, явный recipient prompt и direct retry. Не делать сетевой запрос при композиции, не назначать роль по exchange label и не терять запрос при закрытии маршрута. Строки en/ru. |
+
+### Требования к интерфейсу
 
 Управляющий выбирает допущенное устройство в списке и подтверждает передачу.
 Получатель явно принимает или отклоняет предложение. Кнопка «Принять»
@@ -223,9 +218,6 @@ Lock, фон, закрытие worker и смена поколения неме�
 8. Реальный lock/reopen и новый recipient generation после source commit:
    ciphertext сохраняется при lock, completion ждёт application; queued старые
    UI ответы не раскрывают данные и не возвращают экран/роль.
-9. Android MainActivity/state тесты маршрутов выбора и принятия/отказа на двух
-   реальных worker: никаких fake ready labels, direct retry после ухода/lock,
-   сохранность draft-навигации и явное разделение получения/применения.
 
 Числа тестов, покрытия и успешного exchange не заменяют эти проверки.
 
@@ -246,7 +238,7 @@ prompt, третий допущенный peer, явное принятие/од
 retry без возврата старой роли. Fixture явно выполняет общий ApplyReceived и
 ждёт actual applied basis, а не считает открытие worker доказательством готовности.
 
-Этот результат не подтверждает Native/Android instrumentation, все варианты
+Этот результат не подтверждает все варианты
 restart/отказа из списка выше или физическую приёмку. Отдельного legacy
 capability handshake нет: старый decoder может дать неоднозначный transport
 refusal. UI не должен выдавать его за отмену уже сохранённого исхода.

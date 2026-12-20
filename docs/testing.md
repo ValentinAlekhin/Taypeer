@@ -1,9 +1,7 @@
 # Проверки
 
-Автоматическая ARM64 Android-матрица, UI/network suites, camera denial и
-reviewed visual baseline описаны в [Android QA runbook](android-testing.md).
 Этот документ хранит методы и датированные результаты; открытые задачи принадлежат
-[roadmap](roadmap.md). Результаты старых APK, dev-схем и удалённых клиентов
+[roadmap](roadmap.md). Результаты старых dev-схем и удалённых клиентов
 не переносятся на новый исходный checkpoint автоматически.
 
 ## Внутренний разбор безопасности и power-cut стенд — 2026-10-18
@@ -37,7 +35,7 @@ OrbStack Ubuntu 24.04 ARM64 использует ядро
 Это не PASS и не доказательство аппаратной надёжности. Нужна полноценная
 Linux VM с указанными возможностями; provisioning корня профиля, промежуточные
 cuts, credentials/drafts и целевые физические устройства остаются открытыми.
-Android APK/AVD-матрица и аппаратная память после этих исправлений не запускались.
+Аппаратная память после этих исправлений не проверялась.
 
 ## Патч временных буферов HChaCha — 2026-10-18
 
@@ -62,7 +60,7 @@ SHA-256 архива сверён с прежним registry lock; сравне�
 - Workspace Rustfmt и отдельная проверка изменённого upstream-файла со
   style edition 2021 прошли. Локальные ссылки в изменённых Markdown существуют.
 
-По указанию пользователя `scripts/check.sh`, полные workspace/UI/Android-наборы
+По указанию пользователя `scripts/check.sh`, полные workspace/UI-наборы
 не запускались; Nix-сборка не выполнялась. Изменён её source allowlist для
 включения патча. Эти проверки подтверждают совместимость; source-level очистка
 следует из владельцев `Zeroizing` и их Drop, а не из чтения освобождённой памяти.
@@ -70,8 +68,8 @@ SHA-256 архива сверён с прежним registry lock; сравне�
 
 ## Переносимые credentials и схема 1 — 2026-10-18
 
-Новый профиль macOS/Linux/Android использует общий password-backed codec из
-`taypeer-storage`; обычные credentials не требуют Keychain/Keystore. Публичная
+Новый профиль macOS/Linux использует общий password-backed codec из
+`taypeer-storage`; обычные credentials не требуют Keychain. Публичная
 конфигурация dormant host не открывает сеть или секреты БД. Первая парольная
 или настроенная биометрическая разблокировка активирует только свою БД;
 блокировка сохраняет её ciphertext-обмен. Старые профили/dev-файлы не импортируются.
@@ -82,38 +80,11 @@ SHA-256 архива сверён с прежним registry lock; сравне�
 с запретом предупреждений, release-сборка и smoke. Runtime: 150 passed / 5 явных
 subprocess helpers ignored; services: 80 / 2 генератора ignored; storage: 43;
 sync: 18. Лог — `artifacts/check-parallel-20261018.log`. Прерванный запуск
-с одним потоком внутри sandbox не считается PASS. После последней правки
-очистки пароля Android повторно прошли Clippy всех targets/features и 76
-Rust-тестов bridge.
-
-Актуальный обычный Android APK прошёл host check: 56 тестов QA runner,
-Gradle JVM/lint tasks (17 JVM-тестов, без отказов; неизменные задачи взяты из кэша),
-bindings, APK и ELF/ZIP 16-КиБ. Доказательства —
-`artifacts/android/portable-final-host-20261018/`. Целевая ARM64-матрица
-API31/4-КиБ, API36/4-КиБ и API36/16-КиБ завершилась 27 passed / 0 failed /
-0 skipped: по 9 сценариев на образ. Проверены повтор Host с закрытыми
-ciphertext capabilities, read-only импорт, ошибки/границы credential Binder,
-повтор recovery worker с новым паролем, KDF epoch и прерванное приглашение
-после Host restart без bearer code, а также три сценария формы приглашения.
-Это целевая матрица, не полный Android suite; холодный Host recovery и смену
-самого мастер-пароля подтверждают отдельные Rust descriptor/portable tests.
-JUnit, environment и progress — в
-`artifacts/android/portable-final-targeted-20261018/`. Во всех трёх средах
-одинаковые SHA-256: приложение
-`d96f69754e20ef84fd313aa6bc9fefeb3589edbac71c30cb3fd3937c0b68a3d4`,
-test APK `6fa4b371a9923754b16f273b02c0abf01e5236ba27b71aa3a46c9659d65cba57`.
-С теми же APK на API36/16-КиБ отдельно прошли ещё 3 сценария: независимые
-сохранение/блокировка двух БД, повтор подтверждения локальной отметки после
-отказа portable state и уход в фон после protected recovery proof без позднего
-adoption или восстановления доступа. Результат — 3 passed / 0 failed /
-0 skipped в `artifacts/android/portable-final-lifecycle-20261018/`.
+с одним потоком внутри sandbox не считается PASS.
 
 Отдельные Rust-регрессии прошли для независимой активации двух БД, reader-копии
 без допуска, повреждения и подстановки credentials, создания с прерванной
 финализацией, ротации пароля/KDF и точного повтора после ошибки Finalize.
-Шесть настоящих descriptor/subprocess-сценариев проверили Android-порт без
-host author callbacks, scope другой БД, staged invitation после перезапуска,
-непродвижение неподтверждённого prepared record и dormant startup после входа.
 Recovery проверен с независимым новым root/автором/транспортом, неизменным source,
 холодным host restart с одним новым паролем и повторным adoption после открытия
 и закрытия target. Отдельный набор private-pipe биометрического runtime прошёл;
@@ -127,23 +98,17 @@ sidecar проверяются отдельно от неизвестного/п
 доказательство power-cut или приватности Windows ACL.
 
 Фиксированный PUBLIC [stable1-корпус](../tests/fixtures/stable1/README.md) создан
-отдельно от исторических dev5/dev6/dev7. Новый
-[eager70](../tests/fixtures/android-eager-icons-stable1/README.md) создан настоящими
-Rust Save/clone API и проходит hash-bound read-only проверку всех 70 строк,
-изображений и истории без изменения ciphertext; он не переобъявляет старый
-Android capture приёмкой нового APK.
+отдельно от исторических dev5/dev6/dev7.
 
 Parser smoke прошёл 19 PUBLIC seeds / 152 детерминированных случая. Отдельные
 ASan/libFuzzer document/storage/trust прошли по 1000 итераций; storage повторён
 с enrolled/reader credential seeds. Это короткая проверка harness, не длительная
 кампания и не независимый криптографический разбор.
-Ссылки проверены. Нативная память, полный откат, power-cut, реальный
-Android и целевой Wayland/macOS остаются открытыми в [roadmap](roadmap.md).
+Ссылки проверены. Нативная память, полный откат, power-cut и целевые
+Wayland/macOS остаются открытыми в [roadmap](roadmap.md).
 
-Проверены отказы [Android run 39123356951](https://github.com/ValentinAlekhin/Taypeer/actions/runs/39123356951)
-и [CI run 39123356894](https://github.com/ValentinAlekhin/Taypeer/actions/runs/39123356894).
-Android завершал установку SDK с кодом 127: workflow теперь вызывает установленный
-`sdkmanager` по явному пути. Nix-пакет Ubuntu ограничивает daemon группой
+Проверен отказ [CI run 39123356894](https://github.com/ValentinAlekhin/Taypeer/actions/runs/39123356894).
+Nix-пакет Ubuntu ограничивает daemon группой
 `nix-users`; runner добавляется в неё, а обе команды активируют группу через `sg`.
 Это исправление подтверждённого требования пакета; полный текст удалённого
 отказа Nix недоступен (API logs возвращает 403). Имена UI-артефактов разделены
@@ -163,317 +128,11 @@ Android завершал установку SDK с кодом 127: workflow те
 Аудит сопоставил требования с desktop UI и общими командами runtime;
 [подтверждённые функциональные пробелы](roadmap.md#desktop-незавершённые-функции)
 сохранены отдельно от native/security acceptance.
-Нативные окна, Keychain, Linux/Wayland и Android в этом аудите не проверялись.
+Нативные окна, Keychain и Linux/Wayland в этом аудите не проверялись.
 
 При последующей чистке документации `check.sh` повторён: ссылки,
 fmt/check прошли, Clippy остановил его на том же `Reply::Management`.
 Проверены ссылки в 28 изменённых Markdown-файлах.
-
-## Android: текущие сценарии и границы приёмки
-
-Runner проверяет настоящий JNI, isolated worker, Binder, Keystore, clipboard,
-local direct/TLS exchange, QR virtual camera и UI. `full`/`ui` сначала выполняют
-отказ камеры отдельной instrumentation; `network` автоматически подготавливает
-строго проверяемый локальный TLS relay для offline/restart и поздних источников.
-Отдельные UI classes включают secret focus, password change и history/comparison.
-
-История сравнивает выбранную сохранённую версию и текущую проекцию без записи;
-раскрытие/копирование сторон независимо, incoming refresh и lock отзывают старые
-защищённые ответы. `ReceivedSourcesTest` различает аутентифицированные поздние
-события закрытой generation и непринятые исходные changes. Оно проверяет
-маскирование альтернатив, exact origins, новое извлечение и прежний OperationId
-при потерянном ответе через Back/Open/reset/lock/reopen. Device settings проверяют
-native startup load, durable-before-hot apply, corrupt/invalid rejection,
-перезапуск и clipboard no-clean/foreign value/publication denial.
-Восстановление версии сохраняет ID записи и создаёт новую Restore-версию;
-клонирование отдельно создаёт новый ID. `RestoreRevisionStateTest` проходит
-native commit с потерянным ответом, позднее независимое перемещение, смену БД,
-lock/reopen и повтор с точным прежним intent. Ошибка открытия проекции после
-acknowledgement не превращает надёжную запись в новый restoration request.
-`LifecycleStateTest` аналогично удерживает clone/move intent после Back, смены БД,
-lock/reopen и очистки источника; поздний callback не возвращает прежний экран.
-`SecretFocusUiTest` отдельно вызывает window focus loss без `onStop`, маскирует
-защищённый ввод и сохраняет несохранённую форму/параметры генерации. Типизированный
-результат ротации отделяет `REJECTED` (`InvalidInput`/`InvalidOptions` до commit)
-от `UNCERTAIN`, при котором пароль, revoke и OperationId остаются тем же запросом.
-`RevisionPropertiesTest` различает saved/current tags, expiry, icon и RGBA,
-проверяет неизменность ciphertext/history при чтении и отказ после lock.
-Исторические свойства получаются из общей saved EntryView, без повторной
-бизнес-валидации или новой runtime-команды в Android bridge.
-
-Это inventory сценариев, а не результат нового полного прогона. Успех каждого
-образа подтверждают его JUnit, environment и APK hashes; общий workspace check,
-host build, visual builder matrix и hardware acceptance сообщаются отдельно.
-Артефакты новых интегрированных прогонов добавляются после их завершения.
-Реализованные действия и открытые gaps перечислены в
-[Android README](../apps/taypeer-android/README.md#матрица-реализации), платформенные
-условия — в [roadmap](roadmap.md#android-оставшиеся-проверки).
-
-### Последние проверки изображений и нового bridge — 2026-10-07
-
-Промежуточный APK с исправленным завершением выбранного output имеет SHA-256
-`c14612abb55f79da8eb85fa5c3f019f6a0e22818d72e7878d3c26d925d98efa8`, test APK —
-`f2c8576450ad1d1cc009e5c26e37185f717a9df5e108c4ee657bf14a314cbe14`.
-В `icons-completion-bounded-smoke-api31`, `icons-completion-bounded-smoke-api36`
-и `icons-completion-bounded-smoke-api36-16k` каждый JUnit подтверждает 17 passed,
-0 failed, 0 skipped. Проверены реальные selected descriptors и вложения,
-ошибки завершения после fsync/close, точная историческая image-версия и повторный
-выбор изображения незаписанной формы через background / повторную аутентификацию.
-
-Прежние `icons-completion-smoke-*` завершились по тайм-ауту при подготовке
-70 записей, а не прошли. Подготовка заменена одним настоящим импортом и
-69 настоящими clone-командами; проверки видимости, cache eviction и пикселей
-сохранены. Повтор `parent-access-eager70-api36-16k` дошёл до всех 70 записей,
-затем завершился отказом обновления UI overview за 20 секунд; это FAIL,
-причина исследуется. Текущая visual matrix содержит
-228 PNG (38 экранов × 6 профилей); она просмотрена, но после исправления размеров
-icon sheet и добавления двух форм родителя группы нужна новая матрица.
-
-`parent-access-common-check-linted.log` подтверждает полный общий
-`scripts/check.sh`: fmt/check/Clippy, workspace tests, 23 AppView-сценария,
-Rustdoc, release workspace и smoke. Отдельно прошли 12 shared parent-регрессий,
-9 runtime Access-регрессий, один настоящий процессный сценарий Access и один
-Native credential mapping сценарий. Python QA utility: 40/40.
-Covered Parent/Access product APK имеет SHA-256
-`9ed0801dd9b6d34359617530c039cdd334e3a44a014f323c83969472e65bb07b`,
-test APK после исправления порядка реального draw в PUBLIC fixture —
-`15fbcadbd5db485c4bf13a595f7c9fa8adc8bdeb8d6ce2b561b7c9f8653ab8ed`.
-`parent-access-target-api31-drawn` подтверждает 21 passed, 0 failed, 0 skipped:
-4 Parent UI, 3 Native Access, 6 Access UI, 4 CredentialPublication и 4 Comparison.
-На API36 `parent-access-fixture-draw-search-api36` подтверждает 2 passed:
-accepted draw/lock/late ACK и поиск по всей БД. Product APK при исправлении
-draw fixture не менялся. Первый прерванный общий прогон не является PASS;
-его unreadable execution data не используется для покрытия. Новый расширенный
-прогон `parent-access-regression-api36-covered-except-eager70` завершился:
-153 passed, 1 failed, 0 skipped из 154. Единственный отказ — прежнее ожидание
-`Credentials` вместо фактического `ProfileInvalid` после намеренного повреждения
-protected credential; ожидание исправлено, но новый Android-повтор ещё нужен.
-Eager70 и отдельный camera-denial stage в этот явно выбранный набор не входили.
-Его валидный отчёт JaCoCo, связанный с frozen original classes/source и APK выше,
-содержит 4325/5136 строк (84,21%) и 3182/5326 ветвей (59,74%). Это промежуточное
-покрытие Parent/Access, не полная матрица и не покрытие новых Recovery/Handoff/SAF/Bio.
-Следующий source checkpoint: shared keyed-open 6 passed, private bounded key FD
-reader 4 passed, Runtime management handoff 5 passed (2 protected receipt и
-3 настоящих Iroh/worker сценария), весь Native bridge с android-test-support
-30 passed. Новый Recovery runtime cold-resume набор ранее дал 10 passed.
-Отдельный строго hash-bound read-only audit PUBLIC eager70 ciphertext прошёл:
-70 записей, 1 группа, реальные originals/history, нулевые writer callbacks и
-неизменный encrypted файл. Он не заменяет ещё не прошедший Android eager70.
-
-### Следующий исходный срез — 2026-10-08
-
-Предыдущий covered host checkpoint `recovery-handoff-saf-host-covered-recovery-closure-fixed`
-прошёл JVM, lint, build, ELF/ZIP; app SHA-256
-`cd3031834945f05cce588498279574f3bddba382e611edd07f80f2cf6a151a96`, test APK
-`038b0108ae8a38e7986eca2da5246f96d9cc2c694fe58ff482da3d4b2890abca`.
-API36 regression `recovery-handoff-eager-api36-regression-fixed-covered`:
-7 passed, 4 failed, 0 skipped из 11. Все четыре `RecoveryTest` и три ранее
-падавшие Management проверки прошли. Три `RecoveryUiTest` получили новую БД,
-но преждевременно проверили ещё не обновлённый каталог; ожидание exact нового
-root/path исправлено в исходнике. Eager70 прошёл настоящий импорт, но истёк срок
-первого preview; теперь перед ожиданием строка действительно прокручивается
-в viewport. Эти четыре исправленных проверки ещё требуют новой сборки и запуска.
-Не засчитывать этот целевой набор как полный или использовать его покрытие
-вместо полной матрицы. Предыдущий checkpoint подтверждает 8/8 SAF и 6/6
-Platform/Binder на API36; последняя Native recovery сборка дала 40/40 тестов,
-новый runtime OS-close regression — 1/1, существующий recovery набор — 10/10.
-
-Следующий covered host `search-biometry-host-covered-integration-fixed` прошёл
-54 Python QA-проверки, JVM, lint, build и ELF/ZIP; app SHA-256
-`740e0eca0f3136708ba0f42451c2658385c5adc099c8a69f1dc97829915a2b5c`, test APK
-`b50ea30a431fa149358a9d8ea9c56df84a5671bbe8fba062b9ba8e94ce252984`.
-`search-biometry-api36-regression-covered`: 12 passed, 2 failed из 14 —
-ContextActions 4/4, Recovery UI 3/3, private biometric input port 3/3,
-Search UI 2/4. Ошибки поиска воспроизвели исчезновение результатов при
-обновлении и устаревший Compose selector после прокрутки; исправления в
-исходниках пока не подтверждены повторным прогоном. Корректный отдельный
-`eager-seventy-api31-covered` дошёл до настоящего импорта и видимой первой
-строки, но первый Native preview не уложился в прежние 20 секунд. Проверки
-всех 70 строк, eviction/revisit и pixels не достигнуты; результат остаётся FAIL.
-Для него добавлен bounded DEBUG-only счётчик фазы, без чтения содержимого БД.
-
-`product-biometry-api36-16k-settings-wait-covered` выполняет реальные действия
-MainActivity/Settings и OS CryptoObject: 2 passed, 1 failed из 3. Прошли
-включение, сохранённое состояние, biometric unlock, отключение exact generation
-и отмена системного диалога с master fallback. Сценарий ухода в фон после
-OS success до provider выявил повторную загрузку статуса из фонового Compose
-экрана; ограничение загрузки состоянием RESUMED внесено, но ещё не проверено
-новой сборкой. Runner дополнительно отмечает провал всей biometry stage;
-это не четвёртый продуктовый сценарий. PUBLIC enrollment receipt и stage
-подтверждают восстановление исходной блокировки. Report-only JaCoCo этих
-трёх targeted запусков завершён на неизменённых classes и frozen Java capture.
-Это не полный набор трёх AVD и не доказательство аппаратной биометрии.
-
-Переданная промежуточная сборка `intermediate-2026-10-08/Taypeer-intermediate.apk`
-имеет иной SHA-256 `9d181beea2fee2810856577d237c4143b645924ce0bcd92480b3159cb9cd0a99`.
-Она не включает новую продуктовую биометрию и поиск по нескольким БД.
-
-Прямой owned FD путь подтверждён отдельным стендом с actual generated Native
-library/bindings: `biometric-safe-native-fd-api31` и
-`biometric-safe-native-fd-api36-16k` — по 13/13; actual OS-auth отдельные наборы
-`biometric-safe-native-os-auth-api31` и
-`biometric-safe-native-os-auth-api36-16k` — по 3/3. Проверяется настоящий
-isolated UID, synchronous safe dup удерживаемого PFD, exact32+EOF и отказ
-file/socket/writer/nonblocking/короткого/лишнего/неверного PUBLIC input.
-Rust OAEP → actual Keystore CryptoObject → JNI → isolated Native проходит
-на обеих версиях. Product `BiometricPromptCoordinatorTest` — 2/2 на API31
-и 2/2 на API36/16 КиБ; UI lifecycle продолжает использовать настоящий OS prompt.
-Это отдельное подтверждение FD/OS-auth границы; продуктовый enrollment/unlock/settings
-набор имеет собственный результат выше. Исторический standalone API31 early-cancel
-FAIL ниже относится к прежнему checkpoint.
-
-Runner имеет 54/54 Python-проверок. Полный набор явно включает biometry stage
-и требует `--authorize-public-biometry`; `platform` его не включает. PUBLIC
-PIN/finger setup и restore используют same-boot receipt и проверенную пустую
-credential, без предположения, что ошибка означает отсутствие блокировки.
-Оба созданных runner receipts API31/API36-16K восстановлены (`restored=true`).
-Физический sensor/TEE/StrongBox/OEM и очистка всех provider copies не подтверждены.
-
-Ciphertext Save a copy прошёл 11 отдельных Rust/Native проверок: storage 2,
-runtime 4, Native 5. Проверены точный encrypted archive, сохранённые history/blobs,
-исключение unfinished local sidecar, сохранность захваченного inode после нового
-Save/закрытия host, bounded output, отказ finish/write, отмена и отсутствие ACK
-для повреждённого или неполного источника. Эти 11 проверок относятся к Rust/Native. Отдельный более поздний SAF-набор 8/8
-на API36 указан выше; новая полная матрица трёх образов остаётся открытой.
-
-Проекция списка прошла два causal regression теста; query-local индекс operation
-timestamps сохраняет свежие проверки snapshot и отбрасывает декодированные
-revisions. Сервисный audit того же corpus дал GroupInfo 1307 мс и Entries 1259 мс
-вместо 2057/2007 мс до изменения; это локальная read-only проверка, не Android
-deadline. Коммитируемый PUBLIC corpus с точным checksum теперь проверяется
-обычным `cargo test -p taypeer-services --test android_public_eager_fixture`.
-Eager70 Android-тест открывает его через настоящий Native worker и дополнительно
-посещает все 70 строк, проверяя предел 64 previews и eviction/revisit.
-
-Отдельный `biometric-os-rust-auth-api36-16k-platform-cancel-comparison`:
-12 passed, 0 failed, 0 skipped. Настоящие per-use Keystore key, новый Cipher,
-OS CryptoObject, product JNI, exact32+EOF и Rust OAEP wrapper проверены;
-это не managed worker enrollment или аппаратная приёмка. API31 standalone
-ранняя отмена AndroidX prompt (`biometric-api31-early-androidx-cancel-independent`)
-остаётся FAIL. Отдельная отмена после rejected PUBLIC finger
-(`biometric-api31-started-cancel-independent`) прошла 1/1; объединённый набор
-показывает нестабильную очистку OS requests и не считается PASS.
-Настоящий isolated UID (`biometric-api31-isolated-pipe-diagnostic`) отказал
-в `/proc/self/fd` reopen с EACCES, но прочитал тот же granted FIFO напрямую
-(exact32 PUBLIC bytes и EOF). Эта первоначальная диагностика потребовала direct safe dup; его последующее
-подтверждение — наборы 13/13 и OS-auth 3/3 выше. Отказ старого standalone prompt
-не заменяет результат более поздней продуктовой интеграции.
-Native JNI библиотека экспортирует только три объявленные JNI-функции;
-копии STL symbols скрыты. Hardware security level, OEM и память не подтверждены.
-
-Промежуточные `rust-icons-*-coverage.json` не используются как итоговая метрика:
-изменение исходников между LLVM-прогонами смешало карты покрытия. Причина записана
-в `artifacts/android/rust-icons-coverage-validity.md`; необходим чистый прогон
-после заморозки Rust. Kotlin-метрика следующего абзаца относится только к APK
-имени устройства, а не к текущим изображениям, родителю или Access.
-
-Следующая промежуточная сборка с локальным именем устройства имеет SHA-256
-`3ba4d52559d3647da827e3b2ef32172b60cbda410219d9e27df56ea383eff967`, test APK —
-`12495abdec129c7d245233915e8b53c594bdec696a7214b68f6f70b9977d126e`.
-`device-name-host-rerun` подтверждает 28 Python-проверок runner/coverage guard,
-JVM-тесты, lint, APK и 16-КиБ ELF/ZIP. Полные API31/API36/API36-16КиБ прогоны
-`device-name-full-*` завершились: каждый основной JUnit содержит 117 passed,
-2 failed, 0 skipped из 119; отдельный camera-denial — 1 passed на каждом образе.
-Новые проверки имени устройства и relay Native state прошли, кроме общего
-`PreferencesUiTest.onlyLocalExchangeLabelUsesAcknowledgedNativeNameInsteadOfUnsubmittedDraft`:
-fixture пытался повторно установить content через rule уже открытой MainActivity.
-Ещё по одному отказу каждого образа приходится на ожидание маршрута после unlock:
-`AndroidNavigationTest.invalidNavigationSaveKeepsTheEditorAndPendingDestination`
-(API31), `DocumentUiTest.openingAndUnlockingKeepTheDrawerClosedAndGroupCreationTouchable`
-(API36) и `AndroidNavigationTest.lockClearsComparisonAndPasswordDraftSynchronouslyBeforePolling`
-(API36 / 16 КиБ). Native проверки очистки и сохранённого файла до unlock прошли;
-ожидание реального IME и подтверждения касания проверяется следующим повтором.
-Сетевые и shutdown-отказы предыдущей сборки не повторились. Это промежуточная
-матрица, пользовательские изображения в её APK ещё не входят.
-
-Исправленный JaCoCo report API36 прошёл guard 42 product-классов с `R` в начале
-имени и сопоставление оригинальных class IDs. Для этой сборки Kotlin product
-coverage составляет 3731 / 4522 строки (82,5%) и 2569 / 4407 ветвей (58,3%):
-`artifacts/android/device-name-full-api36-covered/coverage/coverage.xml`.
-`RestoreRevisionState`, `ReceivedSourcesState`, `RelaySettingsState` и
-`DeviceSettingsState` имеют реальные исполненные пробы. Это не покрытие Rust
-или аппаратных условий и не результат следующей сборки с изображениями.
-Повтор общего check завершился после успешных Rust unit-наборов, но rustdoc
-обнаружил изменённый во время прогона Native source с ещё не собранной зависимостью
-`image`; результат не засчитывается как общий check финального исходного состояния.
-
-Промежуточная сборка с исправленными отказами назначения и явным источником
-ciphertext staging имеет SHA-256
-`98e3b639855806bddafdf66b83d1ad97e5a60712b71800c4766e15ae0d21ef12`.
-Все 8 сценариев `P2PTest`, `ReceivedSourcesTest` и `IncomingUiTest` прошли на
-API 31 (`staging-network-api31`). На API 36 прошли регрессии отклонения назначения,
-повтора восстановления и закрытых источников; на API 36 / 16 КиБ — все 5
-`HistoryUiTest` и 4 `AndroidNavigationTest`. Целевые наборы целиком ещё не прошли:
-они выявили две ошибки fixtures — перекрывающиеся корневые элементы relay selector
-и создание новой формы вместо `resumeForm` в shutdown regression. Исправленные
-fixtures и новое имя устройства проверяются следующей сборкой.
-
-`staging-visual-all` содержит 35 экранов во всех шести профилях, 210 PNG и 6
-успешных capture-сценариев. Просмотр выявил дублирование действий на вкладке истории
-сохранённой версии; его исправление требует новых снимков. Эти PNG ещё не являются
-reviewed regression baseline. `integrated-staging-common-check-rerun.log`
-подтверждает полный общий check до добавления локального имени устройства.
-Новый JaCoCo guard и report прошли; в целевых execution data появились настоящие
-пробы `RestoreRevisionState` и `ReceivedSourcesState`. Общий процент этого
-ограниченного набора не является метрикой полного покрытия приложения.
-
-Завершённая интеграционная матрица от 2026-10-07 выявила отказы; она не является
-приёмкой. Product debug APK во всех трёх прогонах имеет SHA-256
-`62e86755d394041172ce031e14f6b22d00e4256e06f78ba0a15d71b5d6bfe298`.
-Каждый образ дополнительно прошёл один отдельный camera-denial тест.
-
-| Образ ARM64 | Основной набор | Артефакты в `artifacts/android/` |
-| --- | --- | --- |
-| API 31, 4 КиБ | 94 passed / 9 failed / 0 skipped | `integrated-camera-compat-api31` |
-| API 36, 4 КиБ | 100 passed / 3 failed / 0 skipped | `integrated-durable-api36` |
-| API 36, 16 КиБ | 98 passed / 5 failed / 0 skipped | `integrated-durable-api36-16k` |
-
-Общие отказы связаны с типом отклонения удалённого назначения и извлечения
-закрытого источника. На API 31 отдельно воспроизведён `StorageIo` при получении
-одобренного приглашения (`api31-enrollment-diagnostic`). API 36 / 16 КиБ также
-выявил раннее действие тестовой формы группы и ошибку закрытия worker.
-Исправления и новые regression-сценарии требуют новой сборки и повторной матрицы;
-успех прежнего APK их не подтверждает. `integrated-common-check-serial.log`
-подтверждает завершённый общий check на промежуточном состоянии, отдельно от Android.
-
-В отчёте JaCoCo этого неуспешного API 36 прогона есть данные исполнения,
-но пропуски реально вызываемых state-классов ещё проверяются. Его проценты
-не используются как достоверная итоговая оценка покрытия. Диагностические
-32 PNG в `visual-current-diagnostic-ru-dark` показали расхождения.
-Визуальная приёмка остаётся открытой.
-
-CI Android job устанавливает закреплённые QA-зависимости и выполняет host
-unit/lint/build/packaging checks. Его конфигурация не обещает эмуляторную матрицу,
-публичный NAT/relay, физическую камеру, биометрию, IME/TalkBack или memory acceptance.
-
-### Поздние целевые Android-проверки — артефакты 2026-10-08
-
-При актуализации документации сверены более поздние сохранённые summary,
-environment и JUnit. Дата здесь относится к файловым артефактам; результаты
-привязаны к APK ниже и не являются новым прогоном текущих исходников.
-
-| Checkpoint в `artifacts/android/` | Подтверждённый результат |
-| --- | --- |
-| `remaining-parity-biometry-api36-16k-negative-ready-covered` | API36/16 КиБ: 6/6 PASS; enrollment/unlock/disable, отмена, background после OS success, поздняя старая подготовка и coordinator; stage success/restored=true |
-| `remaining-parity-api36-regression-covered` | API36/4 КиБ: весь выбранный набор 29 тестов / 11 FAIL; внутри Search UI 4/4 и Recovery UI 3/3 PASS, ContextActions 4/4 PASS |
-| `recovery-handoff-saf-eager-api36-covered` | API36/4 КиБ: весь набор 30 тестов / 11 FAIL; отдельно CiphertextCopy 5/5 и UI 3/3 PASS, включая настоящий picker/background/cancel |
-| `eager-seventy-api31-optimized-export-covered` | API31/4 КиБ: 1/1 FAIL, последний этап `pending/WAITING_BINARY_VIEW`; все 70 preview/cache/pixels не подтверждены |
-
-Биометрия и поздний eager70 использовали app SHA-256
-`f23f0aebf18d15bb2ab97397598d2e4eef7cd20eed47e6c501c7cc0d96cfd1d8`, test APK
-`8b03dbce71774d1d472890f89e17c9f96576ad51700a77687d818f60b9391412`.
-Поиск/Recovery — app `b8ea01f198febd7fedfa5d017545f80958e4abc03689a0048ce5480c58b57ce7`,
-test `f18732ab38b4a087aa02f92e1a838d2d7cd43eb81b6c9f8fbd3fca4f62dc136d`.
-SAF — app `742e45bb9a0a4f0ec8b7b69e21056f5fd4096845614523d8ab3cadd185b4bf37`,
-test `d5d0308d128de67387b2fe3e0b4c82d122e0fa224d6220b9bf94761b239e6a92`.
-
-Оба remaining-parity APK связаны с host summaries и корректными capture всех
-90 Kotlin-файлов. Для биометрического APK manifest capture имеет SHA-256
-`fa974f5dc16729e5ab4f05ba99a5295ddd8f7575cebe8571f67875d4a4e36263`.
-Текущие `DocumentState`, `LibraryNavigation`, `LibraryScreen`, `MetadataHistoryScreen`
-и `SearchState` отличаются от capture. Эти PASS уточняют историю исправлений,
-но не закрывают новую полную матрицу или аппаратную приёмку. Kotlin capture
-сам по себе не подтверждает неизменность всех Native-исходников.
 
 ## Приёмка ручного сохранения dev7
 
@@ -506,8 +165,8 @@ Desktop-сценарии проходят настоящий AppView и runtime 
 данными, временным профилем и явным worker. При записи проверяется повторное
 открытие файла; при обмене — другая реплика. AppView-сценарии выполняются
 без управления нативными окнами; для нативного macOS UI используется Peekaboo.
-Нативные проверки Linux выполняются в целевой Wayland-среде, Android — на ARM64 Android 12+.
-AVD, тестовый clipboard и модель lifecycle не заменяют нативную приёмку.
+Нативные проверки Linux выполняются в целевой Wayland-среде.
+Тестовый clipboard и модель lifecycle не заменяют нативную приёмку.
 Отдельно проверить отсутствие лишних уведомлений и исключённых команд KeePass,
 бэкапов и восстановления резервного снимка. Будущие стабильные миграции остаются
 отдельной матрицей; смена dev-форматов без миграции их не подтверждает.
@@ -521,19 +180,6 @@ retained runtime-тестов. После исправления оставши�
 компонентная матрица en/ru × light/dark × 14/16/18 и ширины карточек 380/520/614,
 23 AppView-сценария (20 и затем 3 после исправления ожидания в тесте), Rustdoc с запретом предупреждений, release workspace и headless smoke.
 
-Android unit-тесты, lint, сборка APK и проверка ELF/ZIP 16-КиБ выравнивания
-прошли. Восемь затронутых Compose-сценариев подтверждены на ARM64 API 31 / 4 КиБ:
-6 прошли сразу, 2 после исправления ожидания async reload и неоднозначного
-селектора в тестах. Повторялся только затронутый тестовый код. Это не проверка
-физического устройства, API 36/16-КиБ или полного платформенного/P2P набора.
-
-Новый PUBLIC dev7-корпус создан отдельным генератором; прежний dev6 не переписан.
-Обязательная группа проверяется при чтении, слиянии и изменяющих командах.
-Сценарии подтверждают отсутствие DB commit после паузы/навигации/SAF,
-отдельный Save, сохранение нового ввода после snapshot и безопасную отмену
-неопределённой записи. Нативная приёмка Keychain, Linux/Wayland, безопасность
-памяти остаются отдельными открытыми проверками. KDBX исключён из v1.
-
 ### Подтверждение программного среза — 2026-10-05
 
 Исторический срез использовал dev6, автосохранение и необязательную группу;
@@ -546,13 +192,8 @@ Android unit-тесты, lint, сборка APK и проверка ELF/ZIP 16-�
 | Services | 66 тестов и 2 регрессии повтора/восстановления frozen sidecar; Clippy прошёл |
 | Runtime и сеть | 44 теста, 3 native ignored; direct/loopback relay 5 и fork-регрессии 2 прошли |
 | Desktop | 6 packages, 13 библиотечных тестов и 14 настоящих AppView-сценариев с worker прошли |
-| Android UI | 8 Compose-сценариев на API31, включая тогдашнее автосохранение/фокус, lock/reopen, несколько форм и scripted SAF-return |
-| Android platform | По 31 сценарию на API36/PS16K; на API36 P2P повторён отдельно после исправления teardown, также повторён на PS16K |
-| Android artifacts | build/lint (0 ошибок, 11 предупреждений), 3 ARM64 ELF, ZIP 16 КиБ и release manifest без debug probes проверены |
 | Общая интеграция | `RUST_TEST_THREADS=2 sh scripts/check.sh` прошёл: ссылки, fmt/check/Clippy, workspace tests, Rustdoc, release и smoke |
 
-Android APK имел SHA-256
-`7cdb4be30682c1e06c75fcd315c83c7a05fbb7727ba01203b088273c189866c8`.
 Вложения проходили quota-before-read, рост источника, отказ замены, encrypted
 continuation, retained history и durable export через настоящий worker.
 Descriptor-регрессии проверяли ciphertext во время KDF и отказ после rotation
@@ -569,35 +210,7 @@ CommitUncertain после durable commit и освобождение leases.
 `795882e`, `98d1a92`, `9fe6dca`, `ec12c92`.
 
 Ожидание асинхронных вкладок использовало реальные данные и deadline.
-Scripted SAF не подтверждает системный picker; искусственные I/O/allocator-отказы
-не заменяют power-cut, физический Android, IME/TalkBack или приёмку памяти.
-
-### Исторический Android-фундамент — 2026-09-22
-
-На ARM64 Google APIs API31 rev11 и API36 rev7 первоначальные 8 instrumentation
-дали по 7 PASS / 1 FAIL (`ProfileBusy`); отдельный recreation-сценарий прошёл.
-На API36 PS16K rev7 после JNA 5.17.0 набор дал 8 PASS / 1 FAIL:
-прежний `JNI_OnLoad` JNA 5.16.0 больше не воспроизводился.
-
-Причину первого host lock подтвердил отдельный std-only PUBLIC file-lock probe:
-на API31/API36 `File::try_lock` вернул Unsupported. Android storage перешёл
-на rustix flock, runtime разделил Busy и Io. SELinux запретил hard link;
-импорт стал резервировать приватный каталог через mkdir и публиковать staging
-через rename с fsync обеих директорий.
-
-После исправлений на API31/API36/API36-16КиБ прошли по 10/10, включая isolated
-проверку архива через anonymous ciphertext descriptors. Они удерживали PFD,
-использовали позиционный CiphertextIo и FFI-порции до 64 КиБ без host-путей
-и plaintext temp. Повтор descriptor-сценария на API31/API36 с отказом allocator
-и повреждённым архивом сохранил источник. Rust-регрессии проверяли независимые
-смещения, жизнь после unlink и сохранность БД/черновика при отказе staging.
-
-Три Rust-теста Android bridge, APK/bindings/lint и ELF/ZIP 16-КиБ прошли.
-Общий check на `b9e36a5` с двумя потоками вне sandbox прошёл полностью,
-включая 8 AppView-сценариев. Первый sandbox-прогон не разрешил loopback;
-favicon-тест при прежней параллельности отдельно падал, затем прошёл.
-Native Keychain не запускался. Этот фундамент ещё не подтверждал продуктовый
-документный worker; его интеграция и новые результаты описаны выше.
+Искусственные I/O/allocator-отказы не заменяют power-cut и приёмку памяти.
 
 ## Общая проверка проекта
 
@@ -637,16 +250,14 @@ Native Keychain не запускался. Этот фундамент ещё н
 до первого удаления. Проверка процессов не
 является блокировкой: координатор обеспечивает отсутствие новых сборок до конца
 очистки. Сценарии на временных каталогах проверяют отказ без частичного удаления
-и сохранение соседних build outputs, AVD и QA evidence.
+и сохранение соседних build outputs и QA evidence.
 
 Поведенческие тесты находятся рядом с ядром, адаптером документа и сервисом.
 Общий smoke вызывает реальные команды
 демонстрационной БД. Они не заменяют UI-приёмку или проверку зашифрованного файла.
 
 CI выполняет `python3 scripts/dev.py check full` на macOS и Ubuntu.
-До первого удалённого запуска это конфигурация CI и локальные результаты. Отдельный
-[Android workflow](../.github/workflows/android.yml) устанавливает SDK/NDK и
-выполняет host checks; AVD UI/network матрица пока запускается локально runner.
+До первого удалённого запуска это конфигурация CI и локальные результаты.
 GPUI подключается на macOS и Linux; обе платформы запускают общие Rust UI-сценарии.
 Production Nix-пакет отдельно собирается в CI и проверяет приватный worker. Runner `macos-15` соответствует ARM64 согласно
 [справочнику GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
@@ -658,14 +269,12 @@ Production Nix-пакет отдельно собирается в CI и про�
 полный `sh scripts/check.sh` прошёл с обычным параллелизмом, включая все 23
 AppView-сценария. Лог — `artifacts/check-cache-policy-20261018.log`.
 После уточнения проверки процессов отдельно повторены все 9 stdlib-тестов
-очистки: PASS. Android APK/AVD-матрица для этой правки повторно не запускалась.
+очистки: PASS.
 
 Разовая очистка incremental, прежней fuzz-сборки и пяти старых spike outputs, затем полный check
 уменьшили `target/` с 31,6 до 17,0 ГиБ, `fuzz/target/` с 1,28 до 0,30 ГиБ,
 весь checkout — примерно с 69 до 50,6 ГиБ. Конечный `--check`: PASS,
 известные Cargo-каталоги 17,30 ГиБ при пороге 25 ГиБ; incremental — 0 ГиБ.
-SDK (16,76 ГиБ), AVD (12,06 ГиБ), Gradle cache (1,33 ГиБ), актуальные Android
-build outputs (0,84 ГиБ) и QA artifacts (1,25 ГиБ) сохранены.
 
 ## Изолированный рендер компонентов
 
@@ -770,43 +379,7 @@ Peekaboo resize сначала вернул прежнюю геометрию д
 Общий `sh scripts/check.sh` прошёл; нативные Keychain-тесты не запускались.
 Локальные снимки — `artifacts/macos-ui-qa/` (игнорируются Git).
 Это выборочная UI-проверка: полная матрица клавиатуры, VoiceOver, IME,
-автоматическая смена темы ОС, macOS 15 и Android остаются открытыми.
-
-## Проверка двух фронтендов
-
-Текущие команды изолированных стендов:
-
-```sh
-python3 scripts/dev.py spike gpui-android build
-python3 scripts/dev.py spike android-compose build
-python3 scripts/dev.py spike android-compose build -- :app:connectedDebugAndroidTest
-```
-
-Последняя команда требует подключённого ARM64 Android или AVD; установка SDK
-описана в [Android README](../spikes/android-compose/README.md).
-`check full` эти стенды не запускает. Команды, результаты и ограничения находятся
-в [Android-отчёте](../spikes/android-compose/REPORT.md) и
-[macOS-отчёте](../spikes/gpui-android/MACOS-2026-09-09.md).
-[Решение о двух фронтендах](../spikes/README.md) задаёт текущий стек.
-Общие сценарии применяются к обоим UI; приёмка требует реальных целевых устройств.
-
-- Проверить синтетический ввод en/ru, IME composition, выделение, замену,
-  удаление, маску/reveal, прокрутку формы и доступность подтверждения при клавиатуре.
-- Проверить границу UniFFI: типизированные ошибки, фоновое выполнение тяжёлых
-  вызовов, время жизни объектов, отмену и явную блокировку сессии.
-- Задержать ответ Rust до блокировки и убедиться, что он не возвращает секрет
-  на экран; повторить после нового входа, смены экрана и пересоздания Activity.
-- Проверить очистку UI и отказ Rust в доступе после ухода в фон, блокировки ОС
-  и ручной блокировки. Saved state, журналы и восстановление после уничтожения
-  процесса не должны содержать открытых секретов. JVM/FFI-копии исследуются
-  отдельно: очистка видимого поля не доказывает физическое затирание памяти.
-- Проверить SAF с внутренней рабочей копией, sensitive clipboard с проверкой
-  владения и недоступности, биометрию с защитой ключа средствами ОС и отказом.
-- Собрать APK с закреплёнными Cargo/Gradle-зависимостями, Rust/JDK/SDK/NDK,
-  проверить соответствие UniFFI-привязок библиотеке и запуск ARM64-библиотеки.
-
-Тесты границы с искусственным состоянием не подтверждают криптографию, надёжность
-формата или очистку памяти реальной БД. Полная матрица ниже остаётся обязательной.
+автоматическая смена темы ОС и macOS 15 остаются открытыми.
 
 ## Подписанный обмен основного workspace
 
@@ -826,7 +399,7 @@ cargo test --manifest-path spikes/encrypted-sync/Cargo.toml --features network -
 описаны в [README стенда](../spikes/encrypted-sync/README.md),
 результаты и ограничения — в [отчёте](../spikes/encrypted-sync/REPORT.md).
 Основной скрипт этот изолированный workspace не запускает. Его успех не подтверждает
-безопасность полного формата, Android или продуктовый Iroh.
+безопасность полного формата или продуктовый Iroh.
 
 ## Бинарный Rust/runtime-срез
 
@@ -889,7 +462,7 @@ Services проверяет повторное открытие, экспорт 
 
 
 Все образцы искусственные. Проверки не реализуют миграции, корпус стабильных
-версий, приёмку памяти, Android или desktop UI. Нативная платформенная приёмка остаётся отдельной.
+версий, приёмку памяти или desktop UI. Нативная платформенная приёмка остаётся отдельной.
 
 ### Фиксированный stable1-корпус
 
@@ -932,14 +505,13 @@ seeds и негативные вариации входят в `check fuzz` и `
 | Допуск | Истечение 5 минут, однократность, отказ, подтверждение, файл+пароль без допуска | Протокольные негативные сценарии |
 | Ротация и управление | Новый вход/биометрия, запоздавший отозванный пир, один управляющий, новый набор | Несколько реплик + восстановление |
 | Секреты | Отсутствие ключей чтения у фонового обмена, удаление открытого состояния при lock | Проверка архитектуры и памяти |
-| Буфер | 30 секунд, свой интервал, отключение, чужое копирование, Android без фокуса | Подменяемые часы + реальные ОС |
+| Буфер | 30 секунд, свой интервал, отключение, чужое копирование | Подменяемые часы + реальные ОС |
 | Надёжное сохранение | Нехватка места, отказ доступа, частичная запись, остановка процесса, повреждённый файл | Fault injection на файловом адаптере |
 | Схема и совместимость | Все стабильные форматы, чтение/запись/получение, неизвестные поля, миграции и старые офлайн-правки | Корпус версий + несколько реплик + fault injection |
-| Android-файлы | Внутренняя копия, повторное открытие, автоматическое продолжение формы, явный экспорт | Реальное устройство + системный picker |
 | Вложения | Границы размеров, дедупликация с историей/корзиной, превышение после merge | Ядро + интеграция хранения |
 | Генератор | Диапазоны, исключения, пустой алфавит, равномерная выборка, энтропия | Детерминированные unit/property проверки |
 | Тема интерфейса | Три режима, смена ОС, возврат из фона, сохранение выбора, обе встроенные палитры | Логика выбора + UI и жизненный цикл обеих ОС |
-| Выпуск и UI | Установка, en/ru, масштаб, клавиатура, touch, фокус и ошибки | Целевые macOS, Linux и Android |
+| Выпуск и UI | Установка, en/ru, масштаб, клавиатура, touch, фокус и ошибки | Целевые macOS и Linux |
 
 Для проверки случайности не использовать хрупкие тесты вида «два пароля обязаны
 различаться». Проверять выборку и ограничения с контролируемым источником, а
@@ -1071,11 +643,10 @@ Fault injection дополняется завершением процесса �
   ручная фиксация обоих вариантов и возврат к актуальному режиму ОС. Подменой
   платформенного источника проверить недоступный режим: последний известный
   системный, иначе светлый. Вычисленная палитра не заменяет выбор `system`.
-- На macOS, Linux и реальном Android проверить запуск в обоих режимах ОС, переключение
+- На macOS и Linux проверить запуск в обоих режимах ОС, переключение
   в обе стороны во время работы и после возвращения из фона. В системном режиме
   все окна, редактор и диалоги обновляются без потери ввода, фокуса и навигации;
-  ручной режим не следует за ОС. Возврат Android из фона сохраняет блокировку БД
-  и применяет нужную палитру к экрану разблокировки.
+  ручной режим не следует за ОС.
 - Проверить доступ к выбору темы до открытия и разблокировки БД, немедленное
   применение по общим правилам настроек устройства и сохранение после перезапуска.
   Копирование и синхронизация БД не переносят тему; переключение БД её не меняет.
@@ -1084,7 +655,7 @@ Fault injection дополняется завершением процесса �
   сохраняются, смена темы не меняет данные БД.
 
 Демонстрация на macOS и тесты настроек не закрывают эту приёмку.
-Полная UI/OS-матрица, отдельная проверка macOS 15 и реального Android
+Полная UI/OS-матрица и отдельная проверка macOS 15
 остаются открытыми; отдельные наблюдения фиксируются с их ограничениями.
 Пользовательский TOML, частичные переопределения, общий файл графического редактора
 и сброс цветов проверяются на будущем этапе персонализации, вне первой версии.
@@ -1099,7 +670,7 @@ Fault injection дополняется завершением процесса �
 - Тесты сети должны явно выбирать режим direct/relay; обычные тесты не зависят
   от публичных relay, пользовательских файлов или содержимого системного буфера.
 - На каждой проверке устройства фиксировать модель, ОС, архитектуру, ревизии,
-  шаги, ожидаемый и фактический результат. Эмулятор не заменяет целевой Android.
+  шаги, ожидаемый и фактический результат.
 
 После выбора зависимостей добавить проверку advisory и лицензий с реальной
 политикой проекта. Fuzzing парсеров и будущих миграций добавлять вместе
@@ -1134,7 +705,7 @@ PUBLIC-credentials и не обращается к пользовательск�
 EOF родителя, сохранение и отказ зашифрованного черновика, принудительный выход
 и несекретные настройки политики. Эти тесты входят в обычный workspace check и не
 вызывают Keychain. Два ignored unit helper запускаются из родительских тестов;
-это не нативные проверки credentials. Проверки UI, native lifecycle, Android и памяти
+это не нативные проверки credentials. Проверки UI, native lifecycle и памяти
 по-прежнему отдельные.
 
 

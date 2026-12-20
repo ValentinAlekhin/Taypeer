@@ -1,4 +1,4 @@
-//! Platform process boundary. The supervisor never performs command or Binder I/O.
+//! Platform process boundary. The supervisor never performs command or transport I/O.
 use crate::RuntimeError;
 use std::{
     io::{Read, Write},
@@ -8,7 +8,7 @@ use std::{
 
 /// Nonblocking control of exactly one process generation.
 /// Implementations must only inspect local state or enqueue termination here:
-/// never wait for command locks, remote Binder calls, disk, or process exit.
+/// never wait for command locks, remote calls, disk, or process exit.
 /// A successful termination request is not proof of exit; `has_exited` supplies that proof.
 pub trait ProcessHandle: Send {
     /// Observe OS-confirmed exit without blocking. An error is not an exit acknowledgement.

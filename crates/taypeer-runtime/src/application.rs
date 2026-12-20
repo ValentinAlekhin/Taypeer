@@ -49,7 +49,7 @@ impl WorkerApplicationObserver {
             snapshot: Arc::new(Mutex::new(ApplicationSnapshot::default())),
         }
     }
-    /// Poll without waiting for a busy command, Binder, filesystem or another
+    /// Poll without waiting for a busy command, IPC, filesystem or another
     /// poll. Revoked generations and a briefly contended snapshot return None;
     /// consumers must also check their captured generation before applying queries.
     pub fn snapshot(&self) -> Option<ApplicationSnapshot> {

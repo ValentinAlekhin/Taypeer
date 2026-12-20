@@ -122,8 +122,8 @@ pub fn read_local_draft(
     )
 }
 
-/// Read the local-only role with an explicit ciphertext allocator. Android hosts
-/// and isolated workers must not inherit the desktop system-temp convenience.
+/// Read the local-only role with an explicit ciphertext allocator.
+/// Isolated workers must not inherit the desktop system-temp convenience.
 pub fn read_local_draft_in(
     path: &Path,
     working_copy: Digest,

@@ -529,8 +529,7 @@ impl RuntimeHost {
         self.present_join(code, proof, request, cancellation)
     }
 
-    /// Resume a password-protected invitation with an isolated platform process,
-    /// never by launching the Android application executable as a desktop worker.
+    /// Resume a password-protected invitation with an isolated platform process.
     pub fn resume_platform_join(
         &self,
         launcher: &dyn crate::platform::ProcessLauncher,

@@ -1,4 +1,4 @@
-//! Rust-only Native adapter calls; there is no public UniFFI arbitrary-SPKI wrap getter.
+//! Rust adapter for the trusted OS biometric port.
 use super::*;
 use crate::Worker;
 

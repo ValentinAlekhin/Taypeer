@@ -59,7 +59,7 @@ impl BiometricInputLease {
     }
 }
 /// Trusted private Native input owner installed once by the isolated worker bootstrap.
-/// No method returns bytes to Kotlin, the host, selected-file ports or generic streams.
+/// No method returns bytes to the host, selected-file ports or generic streams.
 pub trait BiometricInputs: Send + Sync {
     /// Arm one exact validated lease; consumed/retired attempts cannot be rearmed.
     fn arm(&self, lease: &BiometricInputLease) -> Result<(), RuntimeError>;

@@ -87,7 +87,7 @@ pub trait PlatformDocument: CipherPersistence + Sync {
     /// Publish initial encrypted objects prepared by this worker.
     fn create(&self, seed: ArchiveSeed) -> Result<(), RuntimeError>;
     /// Explicit synthetic-fixture author adapter. Product adapters use encrypted
-    /// credentials instead and never expose this through Binder or UniFFI.
+    /// credentials instead and never expose this over IPC.
     fn author(&self, _authenticated: Option<Digest>) -> Result<Option<AuthorKey>, RuntimeError> {
         Err(RuntimeError::Protocol)
     }
@@ -687,7 +687,7 @@ fn dispatch_platform(
         }
         crate::Command::EditorView => {
             let mut view = service.editor_view(session)?;
-            // Android acquires original image bytes only through a bounded
+            // Read original image bytes only through a bounded
             // selected output. Expanding those bytes into JSON is neither a
             // metadata projection nor compatible with the private frame limit.
             view.icon_preview = None;

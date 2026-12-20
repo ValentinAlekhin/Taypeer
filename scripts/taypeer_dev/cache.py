@@ -16,26 +16,16 @@ OLD_CARGO_BUILDS = (
     "spikes/encrypted-sync/fuzz/target",
     "spikes/android-biometric-pipe/rust-wrap/target",
 )
-OLD_BUILDS = (*OLD_CARGO_BUILDS,
-    "spikes/android-biometric-pipe/app/build",
-    "spikes/android-compose/app/build",
-)
+OLD_BUILDS = (*OLD_CARGO_BUILDS, "spikes/android-compose/app/build")
 CARGO_REPORT_PATHS = ("target", "fuzz/target", *OLD_CARGO_BUILDS)
-REPORT_PATHS = (
-    "target", "fuzz/target", *OLD_BUILDS,
-    "apps/taypeer-android/.tools/android-sdk",
-    "apps/taypeer-android/.tools/avd",
-    "apps/taypeer-android/.tools/gradle-cache",
-    "apps/taypeer-android/app/build", "artifacts",
-)
+REPORT_PATHS = ("target", "fuzz/target", *OLD_BUILDS, "artifacts")
 CACHE_PROFILES = tuple(profile.value for profile in BuildProfile)
 BUILD_COMMAND = re.compile(
-    r"(?:^|[/\s])(?:cargo|rustc|rustdoc|qa\.py|check\.sh|build(?:-macos|-native)?\.sh|check-(?:linux-package|power-cut)\.sh|"
+    r"(?:^|[/\s])(?:cargo|rustc|rustdoc|check\.sh|build(?:-macos)?\.sh|check-(?:linux-package|power-cut)\.sh|"
     r"gradlew?)(?:\s|$)|org\.gradle\.(?:wrapper\.GradleWrapperMain|launcher\.GradleMain)"
 )
 DEV_COMMAND = re.compile(r"(?:^|[/\s])dev\.py(?:\s|$)")
 ACTIVE_DEV_ACTIONS = {
-    "android": ("host", "test", "visual", "check-host", "build-native"),
     "setup": ("macos-signing",),
     "fixtures": ("create-corpus",),
 }

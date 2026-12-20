@@ -1,12 +1,13 @@
 import io
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from unittest.mock import patch
 
-from taypeer_dev import android, spikes
+from taypeer_dev import spikes
 from taypeer_dev.config import RUST_TOOLCHAIN
 from taypeer_dev.runner import Runner, TaskError
 
@@ -24,7 +25,7 @@ class ProbeRunner(Runner):
             if args[2] == "build":
                 directory = project / "target"
                 if "--target" in args:
-                    directory /= android.ANDROID_TARGET
+                    directory /= spikes.ANDROID_TARGET
                 directory /= "debug"
                 directory.mkdir(parents=True, exist_ok=True)
                 (directory / f"{spikes.COMPOSE_LIBRARY}.so").write_bytes(b"PUBLIC-Compose")
@@ -62,24 +63,33 @@ class SpikeBuildWorkflows(unittest.TestCase):
             self.assertEqual((bundle / "Info.plist").read_bytes(), b"PUBLIC-plist")
             self.assertIn(f"+{RUST_TOOLCHAIN}", runner.commands[0][0])
 
-    @patch.object(android.sys, "platform", "linux")
+    def test_empty_android_homes_use_the_same_defaults_as_unset_values(self):
+        names = ("ANDROID_HOME", "ANDROID_AVD_HOME", "ANDROID_USER_HOME", "GRADLE_USER_HOME")
+        project = spikes.COMPOSE_PROJECT
+        unset = spikes.android_environment({}, project)
+        empty = spikes.android_environment(dict.fromkeys(names, ""), project)
+        self.assertEqual({name: empty[name] for name in names}, {name: unset[name] for name in names})
+        self.assertTrue(all(empty[name] for name in names))
+
+    @patch.object(sys, "platform", "linux")
     def test_compose_build_retains_isolated_outputs_and_requested_gradle_tasks(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            compiler = root / "sdk/ndk" / android.NDK_VERSION
+            compiler = root / "sdk/ndk" / spikes.NDK_VERSION
             compiler /= "toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android31-clang"
             compiler.parent.mkdir(parents=True)
             compiler.touch(mode=0o755)
             runner = ProbeRunner(root, {"ANDROID_HOME": str(root / "sdk")})
-            with patch.object(spikes, "verify_packaging") as packaging:
-                spikes.build_compose(runner, [":app:connectedDebugAndroidTest"])
+            spikes.build_compose(runner, [":app:connectedDebugAndroidTest"])
             project = root / spikes.COMPOSE_PROJECT
-            source = project / "app/src/main/jniLibs" / android.ANDROID_ABI / f"{spikes.COMPOSE_LIBRARY}.so"
+            source = project / "app/src/main/jniLibs" / spikes.ANDROID_ABI / f"{spikes.COMPOSE_LIBRARY}.so"
             self.assertEqual(source.read_bytes(), b"PUBLIC-Compose")
             self.assertEqual((project / "app/build/generated/uniffi/PUBLIC.kotlin").read_bytes(), source.read_bytes())
-            gradle = runner.commands[-1][0]
+            gradle, verify, align = [command for command, _ in runner.commands[-3:]]
             self.assertIn(":app:connectedDebugAndroidTest", gradle)
-            packaging.assert_called_once()
+            apk = str(project / "app/build/outputs/apk/debug/app-debug.apk")
+            self.assertEqual(verify, [sys.executable, str(project / "verify-apk.py"), apk])
+            self.assertEqual(align[-5:], ["-c", "-P", "16", "4", apk])
             self.assertTrue(all(options["cwd"] == project for _, options in runner.commands))
 
     def test_encrypted_sync_captures_json_and_preserves_ndk_overrides(self):
@@ -114,7 +124,7 @@ class SpikeBuildWorkflows(unittest.TestCase):
                    "TAYPEER_NDK_VERSION": "", "TAYPEER_NDK_HOST": ""}
             runner = ProbeRunner(root, env)
             spikes.build_encrypted_sync_android(runner)
-            expected = root / "sdk/ndk" / android.NDK_VERSION
+            expected = root / "sdk/ndk" / spikes.NDK_VERSION
             expected /= "toolchains/llvm/prebuilt" / Path(spikes.LEGACY_DEFAULT_NDK_HOST)
             expected /= "bin/aarch64-linux-android31-clang"
             self.assertEqual(runner.commands[0][1]["env"]["CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"], str(expected))

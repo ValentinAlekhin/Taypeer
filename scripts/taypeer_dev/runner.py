@@ -24,14 +24,12 @@ def exit_status(returncode):
 
 
 class Runner:
-    def __init__(self, dry_run=False, root=ROOT, env=None, deadline=None, log=None,
-                 inherit_process_group=False):
+    def __init__(self, dry_run=False, root=ROOT, env=None, deadline=None, log=None):
         self.dry_run = dry_run
         self.root = Path(root).resolve()
         self.env = dict(os.environ if env is None else env)
         self.deadline = deadline
         self.log = Path(log) if log is not None else None
-        self.inherit_process_group = inherit_process_group
 
     def note(self, message):
         print(message, flush=True)
@@ -46,7 +44,7 @@ class Runner:
         return None
 
     def _stop(self, process):
-        grouped = os.name == "posix" and not self.inherit_process_group
+        grouped = os.name == "posix"
 
         def send(force=False):
             try:
@@ -106,7 +104,7 @@ class Runner:
             stdin=subprocess.PIPE if input is not None else None,
             stdout=subprocess.PIPE if captured and stdout is None else stdout,
             stderr=subprocess.PIPE if captured else None,
-            text=text, start_new_session=os.name == "posix" and not self.inherit_process_group,
+            text=text, start_new_session=os.name == "posix",
         )
         try:
             output, errors = process.communicate(input=input, timeout=timeout)

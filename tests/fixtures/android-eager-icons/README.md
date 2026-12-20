@@ -30,7 +30,7 @@ stable release format or evidence of security acceptance.
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><rect width="32" height="16" fill="#14dc28"/></svg>
 ```
 
-## Origin and reproduction
+## Origin
 
 The source was the actual Android
 `ImageIconUiTest#eagerListLoadsOnlyVisibleNativeImagesAndRestoresThemWhenScrollingBack`
@@ -42,60 +42,13 @@ names. It used real encrypted storage, isolated workers and public Native
 commands. It did not construct a fake overview, add a test-only model API or
 replace production randomness.
 
-[generator-reference.kt.txt](generator-reference.kt.txt) preserves that original
-method before the UI regression adopts the fixed corpus. It is reference source,
-not a second compiled test or a standalone program. For regeneration, restore
-that method to `ImageIconUiTest` in an isolated checkout with its existing
-fixtures and imports, and run on a dedicated PUBLIC emulator:
-
-```sh
-rtk proxy python3 apps/taypeer-android/qa.py test \
-  --serial emulator-5558 \
-  --output artifacts/android/public-eager-icons-regeneration \
-  --timeout 1800 \
-  --test-class dev.taypeer.ImageIconUiTest#eagerListLoadsOnlyVisibleNativeImagesAndRestoresThemWhenScrollingBack
-```
-
-The scenario generates the database inside that test profile; it does not export
-it. The preserved method includes the original visibility assertions, so a
-reader-performance failure after generation is not evidence of a failed Save.
-Capture only the synthetic working copy from that dedicated test run, record its
-identity and checksum, and authenticate it before proposing a new corpus. A
-future generated file has new IDs, randomness and ciphertext; this command must
-not overwrite the fixed file or update its checksum automatically.
+[generator-reference.kt.txt](generator-reference.kt.txt) preserves the original
+method. The Android harness is archived in revision `e061e96`. Recreating the
+database would produce new IDs and ciphertext. Keep this fixture unchanged.
 
 The committed candidate originated in
 `artifacts/android/parent-access-eager70-captured-public/candidate-public-seventy-icons.taypeer`
-from the dedicated API36 16K test profile. Before promotion, the exact candidate
-passed the hash-bound, read-only
-[service verifier](../../../crates/taypeer-services/tests/android_public_eager_fixture.rs):
-
-```sh
-rtk cargo test --locked -p taypeer-services --test android_public_eager_fixture \
-  captured_public_eager_fixture_is_authenticated_and_has_seventy_real_image_entries \
-  -- --ignored --nocapture
-```
-
-The promotion audit read the original ignored artifact at its fixed path.
-The current verifier runs by default against the committed corpus:
-
-```sh
-rtk cargo test --locked -p taypeer-services --test android_public_eager_fixture
-```
-
-It checks
-size and SHA-256 before authentication, authenticates the archive, checks all 70
-current/saved views and exact originals, and checks unchanged ciphertext and zero
-writer calls after lock. It neither registers a device nor requests an author.
-The fixed corpus is subsequently opened from a temporary copy in Android tests;
-an independent, unadmitted local author has real read-only access.
-
-## Purpose and limits
-
-The corpus removes slow repeated clone preparation from the list-rendering
-regression. It preserves 70 distinct saved objects, actual Native image pixels,
-visibility gating, a 64-item cache bound, offscreen/revisit behavior and unchanged
-ciphertext. Separate image acquisition and clone tests continue to exercise
-their real write paths. Merely authenticating this corpus does not prove those UI
-assertions, Android deadlines, worker lifetimes or Binder snapshot performance;
-the instrumentation scenario must pass on the supported emulator matrix.
+from the dedicated API36 16K test profile. The
+[service verifier](../../../crates/taypeer-services/tests/android_public_eager_fixture.rs)
+now tests the [schema-one corpus](../android-eager-icons-stable1/README.md).
+The original dev7 capture remains available for format history.

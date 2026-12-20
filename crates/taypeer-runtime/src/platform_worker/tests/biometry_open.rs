@@ -1,5 +1,5 @@
 //! Actual subprocess/supervisor coverage, with a child-only PUBLIC kernel-pipe fixture.
-//! The child fixture does not claim Android authentication or send keys through callback IPC.
+//! The child fixture does not claim OS authentication or send keys through callback IPC.
 use super::*;
 use crate::platform_worker::biometry::{
     BiometricBootAttempt, BiometricInputLease, BiometricInputs, PendingBiometricOpen,

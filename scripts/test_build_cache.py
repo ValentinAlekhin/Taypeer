@@ -34,7 +34,7 @@ class BuildCacheTests(unittest.TestCase):
             "target/debug/deps",
             "target/debug/build/dependency/incremental",
             "artifacts/incremental",
-            "apps/taypeer-android/.tools/avd",
+            "spikes/android-compose/.tools/avd",
         }:
             self.directory(relative)
         self.assertEqual(set(cache.cleanup_paths(self.root)), expected)
@@ -63,25 +63,22 @@ class BuildCacheTests(unittest.TestCase):
         processes = """\
 10 /usr/bin/cargo cargo test --workspace
 11 /bin/sh /bin/sh scripts/check.sh
-12 /usr/bin/python3 python3 apps/taypeer-android/qa.py test --suite network
 13 /usr/bin/java java org.gradle.launcher.daemon.bootstrap.GradleDaemon 8.13
-14 /usr/bin/sh sh apps/taypeer-android/gradlew assembleDebug
+14 /usr/bin/sh sh spikes/android-compose/gradlew assembleDebug
 15 /usr/bin/python3 python3 scripts/build-cache.py --clean
 16 /usr/bin/rustc rustc --crate-name example
-17 /bin/sh sh apps/taypeer-android/build-native.sh debug
 18 /bin/sh sh spikes/gpui-android/legacy/build.sh
 19 /usr/bin/java gradle assembleDebug
 20 /Volumes/Build Tools/bin/rustc rustc --crate-name example
 21 /usr/bin/rustdoc
 22 /bin/sh sh scripts/check-power-cut.sh /tmp/helper /tmp/log-writes
 """
-        self.assertEqual(cache.active_builds(processes), ["10", "11", "12", "14", "16", "17", "18", "19", "20", "21", "22"])
+        self.assertEqual(cache.active_builds(processes), ["10", "11", "14", "16", "18", "19", "20", "21", "22"])
 
     def test_process_guard_covers_dev_workflows_between_child_processes(self):
         commands = (
             "check full", "check rust --package taypeer", "build desktop", "run desktop -- --help",
-            "android host", "android test --suite network", "android visual",
-            "android check-host", "android build-native debug", "setup macos-signing",
+            "setup macos-signing",
             "fixtures create-corpus /tmp/new-public", "check power-cut --helper /tmp/helper --log-writes-source /tmp/source",
             "spike gpui-android build", "spike android-compose build", "spike encrypted-sync build-android",
         )
@@ -92,11 +89,10 @@ class BuildCacheTests(unittest.TestCase):
 
     def test_dev_cleanup_help_and_read_only_commands_do_not_block_cleanup(self):
         commands = (
-            "", "--help", "check", "build", "run", "check rust --help", "android test -h",
+            "", "--help", "check", "build", "run", "check rust --help",
             "--dry-run check full", "--dry-run build desktop", "cache clean", "cache report", "cache check",
-            "android doctor",
             "spike", "spike gpui-android", "spike android-compose build --help",
-            "spike encrypted-sync --help", "fixtures create-corpus --help", "android check-host --help",
+            "spike encrypted-sync --help", "fixtures create-corpus --help",
         )
         for command in commands:
             with self.subTest(command=command):

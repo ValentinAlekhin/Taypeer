@@ -138,25 +138,10 @@ pub(crate) fn is_discarded(file: &mut std::fs::File) -> Result<bool, Error> {
     Ok(bytes == DRAFT_DISCARDED)
 }
 
-#[cfg(not(any(target_os = "android", windows)))]
+#[cfg(not(windows))]
 fn publish_new(temp: NamedTempFile, destination: &Path) -> Result<(), Error> {
     temp.persist_noclobber(destination).map_err(|error| {
         if error.error.kind() == io::ErrorKind::AlreadyExists {
-            Error::AlreadyExists
-        } else {
-            Error::Io
-        }
-    })?;
-    Ok(())
-}
-
-#[cfg(target_os = "android")]
-fn publish_new(temp: NamedTempFile, destination: &Path) -> Result<(), Error> {
-    // Android app SELinux policy prohibits the hard-link fallback used by
-    // tempfile. NOREPLACE provides the same atomic no-overwrite contract.
-    use rustix::fs::{CWD, RenameFlags, renameat_with};
-    renameat_with(CWD, temp.path(), CWD, destination, RenameFlags::NOREPLACE).map_err(|error| {
-        if error == rustix::io::Errno::EXIST {
             Error::AlreadyExists
         } else {
             Error::Io

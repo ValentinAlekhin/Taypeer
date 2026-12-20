@@ -1,10 +1,8 @@
-# История групп и метаданных БД на Android
+# История групп и метаданных БД
 
-Просмотр, сравнение и восстановление метаданных подключены к общему сервису,
-Native `metadataRevision` / `restoreGroupRevision` / `restoreDatabaseRevision`
-и Android `MetadataHistoryState` / `MetadataHistoryScreen`. Из списка истории
-можно открыть версию группы или БД и сравнить её метаданные с текущими.
-Статус приёмки Android приведён в [плане](roadmap.md#android-оставшиеся-проверки).
+Общий сервис поддерживает чтение, сравнение и восстановление версий.
+В desktop доступны список и очистка истории. Остальные действия отмечены
+в [плане](roadmap.md#desktop-незавершённые-функции).
 
 ## Чтение и сравнение
 
@@ -21,17 +19,8 @@ Native `metadataRevision` / `restoreGroupRevision` / `restoreDatabaseRevision`
 Время сохранения выводится с точностью до миллисекунд в UTC; неизвестный автор
 не заменяется именем текущего устройства.
 
-Native передаёт ограниченный `MetadataRevisionView`: вид объекта, target,
-revision, savedAt, сохранённый и текущий `MetadataSnapshotView`, reviewed basis
-и `GroupParentCandidate`. Snapshot содержит name, description, parent и
-маскированный `IconView`; у БД parent/icon отсутствуют. UI не получает исходное
-дерево Automerge, бинарные оригиналы или защищённые значения.
-
-Историческая иконка группы имеет отдельный `BinaryTarget::GroupRevision` и
-`IconScope::GroupRevision`, связанные с group/revision. Существующий renderer
-читает именно значок выбранного снимка и выдаёт только ограниченный PNG.
-Lucide/default не заменяются первым удерживаемым image-альтернативным blob.
-Preview не использует сеть и очищается вместе с текущей сессией/маршрутом.
+Для чтения исторической иконки группы используется отдельный
+`BinaryTarget::GroupRevision`, связанный с группой и выбранной версией.
 
 ## Восстановление
 
@@ -66,27 +55,6 @@ revision/parent/basis под прежним operation возвращает typed
 `CommitUncertain` согласуется существующим storage owner; равное чтение файла
 само по себе не является durability ACK.
 
-## Владение Android-состоянием
-
-Перед уходом из изменённого редактора действует выбор
-«Сохранить / Не сохранять / Остаться». Ошибка выбранного Save оставляет редактор
-открытым; сохранение локального зашифрованного черновика не подтверждает запись
-БД и не разрешает переход после неудачного Save. Просмотр и сравнение сами
-по себе не подтверждают правки.
-
-Состояние истории ограничено выбранной БД, поколением сессии, объектом и revision.
-Новый выбор или incoming application обновляют текущую сторону и отзывают
-старые preview/ответы. Lock немедленно очищает текущие снимки, описания и PNG;
-поздний ответ не открывает прежний экран.
-
-После начала Restore отдельный owner удерживает только exact публичный intent:
-database, kind, target, revision, reviewed heads, parent и operation. Back,
-закрытие слоя и lock не подтверждают успех и не превращают retry в новый intent.
-После разблокировки той же БД прямой retry доступен без повторного чтения
-очищенного source. Подтверждённый commit отделён от последующей ошибки обновления
-проекции. Ни имя/описание снимка, ни PNG, ни protected values не входят в этот
-удерживаемый запрос, saved state или логи.
-
 ## Проверки этого среза
 
 - Shared Document: точный GROUP/DB snapshot, read-only comparison, один ID и
@@ -95,13 +63,3 @@ database, kind, target, revision, reviewed heads, parent и operation. Back,
 - Shared managed service: encrypted save/reopen; receipt replay после поздней
   правки и purge source; конфликт operation; ошибка до публикации и потерянный
   ответ после durable publication без дублирования истории.
-- Native: реальные masked DTO и локальный исторический image preview; отказ
-  после lock; отсутствие сети, мутации или раскрытия оригиналов при чтении.
-- Android: выбранный GROUP/DB View/Compare/Restore, exact поля и история;
-  dirty navigation; retained lost reply через Back/lock/reopen; поздний ответ
-  старой БД/версии не возвращает экран. Тесты используют только PUBLIC fixtures.
-
-Перечень задаёт критерии проверки реализованного пути. Статус конкретных сборок
-и результаты сценариев находятся в [testing.md](testing.md), команды — в
-[Android QA runbook](android-testing.md). Наличие кода не объявляет все сценарии
-PASS и не закрывает нативную приёмку.

@@ -1,13 +1,10 @@
 """Explicit builds for the isolated historical research workspaces."""
 
+import os
 from pathlib import Path
 import shutil
+import sys
 
-from .android import (
-    ANDROID_ABI, ANDROID_TARGET, BUILD_TOOLS_VERSION, MIN_API, NDK_VERSION,
-    android_environment, copy_library, host_platform, native_environment,
-    require_compiler, verify_packaging,
-)
 from .config import RUST_TOOLCHAIN
 from .runner import TaskError
 
@@ -23,6 +20,63 @@ COMPOSE_GRADLE_TASKS = (
 )
 LEGACY_DEFAULT_NDK_HOST = "darwin-x86_64"
 SYNC_JAVA_CLASS = "TaypeerNative"
+NDK_VERSION = "27.2.12479018"
+BUILD_TOOLS_VERSION = "35.0.0"
+MIN_API = 31
+ANDROID_ABI = "arm64-v8a"
+ANDROID_TARGET = "aarch64-linux-android"
+ELF_ALIGNMENT = 16384
+HOST_PLATFORMS = {
+    "darwin": ("darwin-x86_64", "dylib"),
+    "linux": ("linux-x86_64", "so"),
+}
+
+
+def host_platform():
+    try:
+        return HOST_PLATFORMS[sys.platform]
+    except KeyError as error:
+        raise TaskError("Android builds require macOS or Linux") from error
+
+
+def android_environment(base_env, project):
+    env = dict(base_env)
+    for name, directory in (
+        ("ANDROID_HOME", "android-sdk"),
+        ("ANDROID_AVD_HOME", "avd"),
+        ("ANDROID_USER_HOME", "android-user"),
+        ("GRADLE_USER_HOME", "gradle-cache"),
+    ):
+        if not env.get(name):
+            env[name] = str(project / ".tools" / directory)
+    return env
+
+
+def native_environment(base_env, sdk, host, *, ndk_version=NDK_VERSION, align_pages=True):
+    env = dict(base_env)
+    tools = Path(sdk) / "ndk" / ndk_version / "toolchains/llvm/prebuilt" / host / "bin"
+    compiler = tools / f"aarch64-linux-android{MIN_API}-clang"
+    env.update({
+        "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER": str(compiler),
+        "CC_aarch64_linux_android": str(compiler),
+        "AR_aarch64_linux_android": str(tools / "llvm-ar"),
+    })
+    if align_pages:
+        env["CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS"] = (
+            f"-C link-arg=-Wl,-z,max-page-size={ELF_ALIGNMENT}"
+        )
+    return env
+
+
+def require_compiler(env):
+    compiler = env["CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"]
+    if not os.access(compiler, os.X_OK):
+        raise TaskError(f"Install NDK {NDK_VERSION} in ANDROID_HOME first")
+
+
+def copy_library(source, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, destination)
 
 
 def copy_gpui_bundle(project):
@@ -61,7 +115,11 @@ def build_compose(runner, gradle_args=()):
     runner.action("Copy isolated Compose probe ARM64 library", copy_library, source, destination)
     runner.run([str(project / "gradlew"), "--no-daemon", *COMPOSE_GRADLE_TASKS, *gradle_args],
                cwd=project, env=env)
-    verify_packaging(runner, project, env)
+    apk = project / "app/build/outputs/apk/debug/app-debug.apk"
+    runner.run([sys.executable, str(project / "verify-apk.py"), str(apk)], cwd=project, env=env)
+    zipalign = Path(env["ANDROID_HOME"]) / "build-tools" / BUILD_TOOLS_VERSION / "zipalign"
+    runner.run([str(zipalign), "-c", "-P", str(ELF_ALIGNMENT // 1024), "4", str(apk)],
+               cwd=project, env=env)
 
 
 def build_encrypted_sync_android(runner):

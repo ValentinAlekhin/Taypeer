@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from taypeer_dev import android, cli as dev, config, runner as execution
+from taypeer_dev import cli as dev, config, runner as execution
 
 
 class DevTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class DevTests(unittest.TestCase):
         with patch.object(execution.subprocess, "Popen", side_effect=AssertionError("spawned a process")), patch.object(
             execution.shutil, "which", side_effect=AssertionError("probed tools")
         ):
-            for args in ((), ("check",), ("build",), ("run",), ("cache",), ("android",), ("setup",), ("fixtures",), ("spike",)):
+            for args in ((), ("check",), ("build",), ("run",), ("cache",), ("setup",), ("fixtures",), ("spike",)):
                 with self.subTest(args=args):
                     status, output = self.invoke(*args)
                     self.assertEqual(status, 0)
@@ -32,14 +32,11 @@ class DevTests(unittest.TestCase):
             for args in (
                 ("check", "full"), ("build", "macos"), ("build", "linux"),
                 ("run", "macos"), ("run", "linux"), ("cache", "clean"),
-                ("android", "test", "--serial", "emulator-5554"),
                 ("build", "macos-icon"), ("setup", "macos-signing"),
                 ("fixtures", "create-corpus", "PUBLIC-corpus"),
                 ("check", "power-cut", "--helper", "/PUBLIC/helper", "--log-writes-source", "/PUBLIC/source"),
                 ("spike", "gpui-android", "build"), ("spike", "android-compose", "build"),
                 ("spike", "encrypted-sync", "build-android"),
-                ("android", "build-native", "debug"), ("android", "build-native", "release"),
-                ("android", "check-host"),
             ):
                 with self.subTest(args=args):
                     status, output = self.invoke("--dry-run", *args)
@@ -67,7 +64,6 @@ class DevTests(unittest.TestCase):
                 self.assertIn(expected, output)
         if sys.platform in ("darwin", "linux"):
             self.assertIn("--features ui-test-support --test ui --locked -- --test-threads=1", output)
-        self.assertNotIn("qa.py", output)
         self.assertNotIn(".sh", output)
 
     def test_macos_release_selects_the_signed_release_bundle(self):
@@ -84,43 +80,6 @@ class DevTests(unittest.TestCase):
             dev.main(["check", "docs", "--package", "taypeer"])
         self.assertEqual(raised.exception.code, 2)
 
-    def test_android_help_lists_both_backend_and_qa_commands(self):
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output), self.assertRaises(SystemExit) as raised:
-            dev.main(["android", "--help"])
-        self.assertEqual(raised.exception.code, 0)
-        for command in ("build-native", "check-host", "doctor", "host", "test", "visual"):
-            self.assertIn(command, output.getvalue())
-
-    def test_android_qa_preserves_arguments_and_exit_code(self):
-        original_argv = sys.argv
-        original_directory = Path.cwd()
-        arguments = ["test", "--serial", "PUBLIC profile;$(literal)", "--suite", "network"]
-        with patch.object(android, "_load_script") as load:
-            self.assertEqual(self.invoke("--dry-run", "android", *arguments)[0], 0)
-            load.assert_not_called()
-            load.return_value.main.return_value = 7
-            self.assertEqual(self.invoke("android", *arguments)[0], 7)
-            load.assert_called_once_with(config.ROOT / android.ANDROID_PROJECT / "qa.py")
-            load.return_value.main.assert_called_once_with(arguments, prog=f"{sys.argv[0]} android")
-        self.assertIs(sys.argv, original_argv)
-        self.assertEqual(Path.cwd(), original_directory)
-
-    def test_android_qa_parser_exit_codes_and_message_are_preserved(self):
-        with patch.object(android, "_load_script") as load:
-            for code, expected in ((None, 0), (0, 0), (2, 2), ("PUBLIC QA error", 1)):
-                with self.subTest(code=code):
-                    load.return_value.main.side_effect = SystemExit(code)
-                    status, output = self.invoke("android", "test", "--help")
-                    self.assertEqual(status, expected)
-                    if isinstance(code, str):
-                        self.assertIn(code, output)
-
-    def test_android_qa_help_includes_the_complete_cli_namespace(self):
-        status, output = self.invoke("android", "test", "--help")
-        self.assertEqual(status, 0)
-        self.assertIn(f"usage: {sys.argv[0]} android test", output)
-
     def test_child_failure_signal_and_interrupt_are_reported(self):
         with patch.object(execution.Runner, "run") as run:
             for returncode, expected in ((7, 7), (-15, 143)):
@@ -128,20 +87,6 @@ class DevTests(unittest.TestCase):
                 self.assertEqual(self.invoke("build", "desktop")[0], expected)
             run.side_effect = KeyboardInterrupt
             self.assertEqual(self.invoke("build", "desktop")[0], 130)
-
-    def test_only_gradle_native_callback_inherits_process_group(self):
-        with patch.object(dev, "dispatch") as dispatch:
-            for marker, arguments, expected in (
-                ("", ("android", "build-native", "debug"), False),
-                ("1", ("android", "build-native", "release"), True),
-                ("1", ("build", "desktop"), False),
-            ):
-                with self.subTest(marker=marker, arguments=arguments), patch.dict(
-                    os.environ, {config.INHERIT_PROCESS_GROUP_ENV: marker}
-                ):
-                    dispatch.return_value = None
-                    self.assertEqual(self.invoke(*arguments)[0], 0)
-                    self.assertEqual(dispatch.call_args.args[0].inherit_process_group, expected)
 
 
 class DevProcessTests(unittest.TestCase):

@@ -8,7 +8,6 @@ Taypeer — локальный менеджер паролей с обменом
 | --- | --- |
 | Общее ядро и сервисы Rust | [crates](crates/AGENTS.md) |
 | Desktop на GPUI Kit | [apps/taypeer](apps/taypeer/AGENTS.md) |
-| Android на Compose | [apps/taypeer-android](apps/taypeer-android/AGENTS.md) |
 | Инструменты разработки и CI | [scripts](scripts/AGENTS.md) |
 
 - Требования смотри в [spec.md](spec.md), термины в [CONTEXT.md](CONTEXT.md),
@@ -93,4 +92,4 @@ Taypeer — локальный менеджер паролей с обменом
 - Несовместимое изменение публичного контракта помечай `!` перед двоеточием
   и поясняй в конце сообщения через `BREAKING CHANGE: ...`.
 
-Пример — `fix(android): clear revealed secrets on lock`.
+Пример — `fix(desktop): clear revealed secrets on lock`.

@@ -13,7 +13,7 @@ fn observer_updates_without_the_command_owner_and_cannot_reveal_a_revoked_genera
     assert_eq!(before.applied_revision, 0);
     let object = fixture.group("PUBLIC observer delivery");
     fixture.deliver(0, object);
-    // Android keeps its Worker in a command mutex. Holding that owner must not
+    // Holding the worker command mutex must not
     // block observing automatic application on the independent IPC actor.
     wait(|| {
         observer.snapshot().is_some_and(|state| {

@@ -8,8 +8,6 @@ PNPM_VERSION = "10.17.1"
 RUST_TOOLCHAIN = "1.97.1"
 TERMINATE_GRACE_SECONDS = 5
 KILL_GRACE_SECONDS = 1
-PYTHON_EXECUTABLE_ENV = "TAYPEER_PYTHON"
-INHERIT_PROCESS_GROUP_ENV = "TAYPEER_GRADLE_NATIVE_CALLBACK"
 HASH_CHUNK_BYTES = 1024 * 1024
 DESKTOP_CRATE = "taypeer"
 
@@ -52,7 +50,6 @@ class CommandGroup(ValueEnum):
     BUILD = "build"
     RUN = "run"
     CACHE = "cache"
-    ANDROID = "android"
     SETUP = "setup"
     FIXTURES = "fixtures"
     SPIKE = "spike"

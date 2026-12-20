@@ -19,7 +19,7 @@ pub trait TemporaryFileProvider: Send + Sync {
 #[derive(Clone)]
 pub struct TemporaryStorage(Arc<dyn TemporaryFileProvider>);
 impl TemporaryStorage {
-    /// Use a platform provider, such as descriptors delivered over private Binder.
+    /// Use a platform provider for temporary files.
     pub fn new(provider: Arc<dyn TemporaryFileProvider>) -> Self {
         Self(provider)
     }

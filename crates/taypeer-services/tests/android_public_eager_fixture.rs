@@ -1,4 +1,4 @@
-//! A hash-bound PUBLIC schema-one corpus shared with Android, never a user archive.
+//! A hash-bound PUBLIC schema-one corpus from the archived Android client, never a user archive.
 use std::{
     collections::BTreeSet,
     fs::File,
@@ -137,7 +137,7 @@ fn captured_public_eager_fixture_is_authenticated_and_has_seventy_real_image_ent
         started.elapsed().as_millis()
     );
 
-    // This is the same sequence Native overview + Kotlin refresh perform, without a writable author.
+    // Replay the archived client’s overview and refresh sequence without a writable author.
     let started = Instant::now();
     let info = service.database_info(&session).unwrap();
     assert!(info.name == "PUBLIC image list visibility" && info.description.is_none());

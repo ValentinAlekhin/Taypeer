@@ -203,8 +203,7 @@ fn descriptor_only_policy_read_reports_actual_ciphertext_size_without_file_or_hi
     let (mut service, original) = create(&profile, path.clone());
     service.lock(&original).unwrap();
     drop(service);
-    // Android gives the descriptor-only port to a new isolated worker, rather
-    // than replacing a retained worker's filesystem binding with another path.
+    // Give the descriptor-only port to a fresh worker without rebinding the original path.
     let mut service = DatabaseService::new();
     let session = service
         .open_managed(

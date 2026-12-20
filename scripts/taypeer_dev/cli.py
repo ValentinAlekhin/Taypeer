@@ -2,21 +2,16 @@
 
 import argparse
 from contextlib import contextmanager
-import os
 from pathlib import Path
 import signal
 import sys
 
 from . import checks, messages
-from .config import (BuildProfile, BuildTarget, CheckProfile, CommandGroup,
-                     DESKTOP_CRATE, DesktopSuite, ExitCode, HostPlatform,
-                     INHERIT_PROCESS_GROUP_ENV)
+from .config import (BuildTarget, CheckProfile, CommandGroup,
+                     DESKTOP_CRATE, DesktopSuite, ExitCode, HostPlatform)
 from .runner import Runner, TaskError
 
 CACHE_ACTIONS = ("report", "check", "clean")
-ANDROID_NATIVE = "build-native"
-ANDROID_HOST_CHECK = "check-host"
-ANDROID_QA_ACTIONS = ("doctor", "host", "test", "visual")
 SIGNING_SETUP = "macos-signing"
 CREATE_CORPUS = "create-corpus"
 SPIKE_GPUI = "gpui-android"
@@ -71,13 +66,6 @@ def make_parser():
     for action in CACHE_ACTIONS:
         actions.add_parser(action)
 
-    actions = group_parsers[CommandGroup.ANDROID].add_subparsers(dest="action")
-    native = actions.add_parser(ANDROID_NATIVE)
-    native.add_argument("variant", choices=list(BuildProfile))
-    host = actions.add_parser(ANDROID_HOST_CHECK)
-    host.add_argument("arguments", nargs=argparse.REMAINDER, help=messages.GRADLE_ARGS_HELP)
-    for name in ANDROID_QA_ACTIONS:
-        actions.add_parser(name, add_help=False)
     group_parsers[CommandGroup.SETUP].add_subparsers(dest="action").add_parser(SIGNING_SETUP)
     corpus = group_parsers[CommandGroup.FIXTURES].add_subparsers(dest="action").add_parser(CREATE_CORPUS)
     corpus.add_argument("output", type=Path)
@@ -123,11 +111,6 @@ def dispatch(runner, args):
     elif command == CommandGroup.CACHE:
         from . import cache
         return cache.run(runner, args.action)
-    elif command == CommandGroup.ANDROID:
-        from . import android
-        if args.action == ANDROID_NATIVE:
-            return android.build_native(runner, args.variant)
-        return android.check_host(runner, tail_arguments(args.arguments))
     elif command == CommandGroup.SETUP:
         from . import macos
         return macos.setup_signing(runner)
@@ -163,17 +146,8 @@ def interruption_signals():
 
 def main(argv=None):
     parser = make_parser()
-    argv = list(sys.argv[1:] if argv is None else argv)
-    dry_run = argv[:1] == [DRY_RUN_FLAG]
-    command = argv[1:] if dry_run else argv
     try:
         with interruption_signals():
-            if len(command) > 1 and command[0] == CommandGroup.ANDROID and command[1] in ANDROID_QA_ACTIONS:
-                from . import android
-                runner = Runner(dry_run=dry_run)
-                if dry_run:
-                    runner.note(messages.WORKING_DIRECTORY.format(root=runner.root))
-                return android.run_qa(runner, command[1:])
             args = parser.parse_args(argv)
             selected = getattr(args, "profile", getattr(args, "target", getattr(args, "action", None)))
             if args.command is None or selected is None:
@@ -185,9 +159,7 @@ def main(argv=None):
                     parser.error(messages.MACOS_REQUIRED)
                 if (target == BuildTarget.LINUX or getattr(args, "profile", None) == CheckProfile.LINUX_PACKAGE) and sys.platform != HostPlatform.LINUX:
                     parser.error(messages.LINUX_REQUIRED)
-            inherit = (args.command == CommandGroup.ANDROID and args.action == ANDROID_NATIVE
-                       and os.environ.get(INHERIT_PROCESS_GROUP_ENV) == "1")
-            runner = Runner(dry_run=args.dry_run, inherit_process_group=inherit)
+            runner = Runner(dry_run=args.dry_run)
             if args.dry_run:
                 runner.note(messages.WORKING_DIRECTORY.format(root=runner.root))
             result = dispatch(runner, args)

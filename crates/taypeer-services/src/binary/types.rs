@@ -216,7 +216,7 @@ pub struct FaviconResult {
     pub error: Option<ServiceError>,
 }
 
-/// Bound shared with Android's metadata adapter; original image bytes use a stream.
+/// Limit favicon plan metadata. Original image bytes use a separate stream.
 pub const FAVICON_PLAN_LIMIT: usize = 1024 * 1024;
 
 /// One explicit group action. A new selection requires a new operation identity.

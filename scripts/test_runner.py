@@ -67,8 +67,9 @@ class RunnerTests(unittest.TestCase):
             subprocess.TimeoutExpired("PUBLIC fixture", execution.TERMINATE_GRACE_SECONDS),
             ("PUBLIC output", "PUBLIC error"),
         ]
-        with patch.object(execution, "signal", SimpleNamespace()):
-            result = Runner(inherit_process_group=True)._stop(process)
+        runner = Runner()
+        with patch.object(execution, "signal", SimpleNamespace()), patch.object(execution.os, "name", "nt"):
+            result = runner._stop(process)
         self.assertEqual(result, ("PUBLIC output", "PUBLIC error"))
         process.terminate.assert_called_once_with()
         process.kill.assert_called_once_with()

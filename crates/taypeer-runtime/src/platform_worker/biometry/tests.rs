@@ -1,4 +1,4 @@
-//! PUBLIC Rust protocol/owned-pipe proof; these tests do not claim Android OS authentication.
+//! PUBLIC Rust protocol/owned-pipe proof; these tests do not exercise OS authentication.
 use super::*;
 use crate::{
     RuntimeHost,

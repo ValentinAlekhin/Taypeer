@@ -174,7 +174,7 @@ impl DatabaseService {
 }
 
 /// Authenticate the actual candidate against the complete encrypted named receipt.
-/// Legacy receipts, another transport key/name/source or a changed candidate never authorize Android adoption.
+/// Legacy receipts, another transport key/name/source or a changed candidate never authorize adoption.
 pub fn validate_named_trust_recovery(
     source: &ArchiveSnapshot,
     candidate: &ArchiveSnapshot,

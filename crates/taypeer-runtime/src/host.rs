@@ -389,7 +389,6 @@ impl RuntimeHost {
     }
     /// Open through a platform process launcher. The current private file protocol
     /// still requires the worker to share access to the explicitly scoped ciphertext spool.
-    /// Android descriptor transport must replace that path requirement before use.
     pub fn open_with_launcher(
         &self,
         launcher: &dyn crate::platform::ProcessLauncher,

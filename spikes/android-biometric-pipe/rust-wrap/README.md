@@ -19,18 +19,16 @@ rtk cargo clippy --locked --manifest-path spikes/android-biometric-pipe/rust-wra
 rtk cargo run --locked --manifest-path spikes/android-biometric-pipe/rust-wrap/Cargo.toml -- PUBLIC-spki.der PUBLIC-rust-oaep.bin
 ```
 
-Root runner передаёт полученный ciphertext обратно тому же OS-generated alias,
-а после настоящего strong-biometric CryptoObject prompt проверяет JNI FD:
-ровно PUBLIC 32×`0x50` и EOF. Генерация Cargo.lock и все проверки выполняются
-владельцем текущего общего QA прогона, чтобы не пересекать активные Cargo процессы.
+В архивном стенде runner возвращал шифротекст тому же ключу Android Keystore.
+После подтверждения через CryptoObject он проверял, что дескриптор JNI выдаёт
+ровно 32 байта `0x50`, за которыми сразу следует EOF.
 Этот helper не включает биометрию, не хранит wrapper registry и не доказывает
 current managed-open или физическую очистку памяти.
 
 Параметры заданы явно: RSA OAEP main SHA-256, MGF1 SHA-1, пустой label.
 В закреплённом [RSA 0.9.10 API](https://github.com/RustCrypto/RSA/blob/v0.9.10/src/oaep.rs)
 используется `Oaep::new_with_mgf_hash::<Sha256, Sha1>()`, у которого label `None`.
-Это соответствует явному Android `OAEPParameterSpec` из
-[контракта биометрии](../../../docs/android-biometry.md).
+Эти же параметры задавал `OAEPParameterSpec` в [архивном стенде](../README.md).
 
 Unit tests проверяют реальное RSA round-trip с точными параметрами и отказ
 при другом digest/MGF/label, случайность двух ciphertext, пустой/oversized ввод,

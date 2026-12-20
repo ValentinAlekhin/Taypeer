@@ -6,7 +6,7 @@ credentials, Linux lifecycle/буфер и Nix-пакет реализованы
 
 Кандидат stable1 использует обязательную группу и сохранение формы по кнопке.
 Linux использует те же [сервисные снимки](runtime.md), коллекцию локальных черновиков,
-внутренний каталог и автоматическое объединение, что macOS/Android. Общий
+внутренний каталог и автоматическое объединение, что macOS. Общий
 `PlatformState` владеет SessionController, типизированными событиями, активностью
 и настройкой очистки; Linux-адаптер сохраняет D-Bus/Wayland-механизмы.
 Типизированные blocking proxies zbus сохраняют независимость источников,
@@ -93,7 +93,7 @@ Wayland/X11 и конфигурацию дополнительных шрифт�
 Общий `sh scripts/check.sh` завершён успешно на Linux: документация,
 Rustfmt, все targets/features, Clippy без предупреждений, workspace-тесты,
 UI 8/8, Rustdoc с запретом предупреждений, production release и публичный
-headless smoke. macOS Keychain, Android и открытые security/release-проверки
+headless smoke. macOS Keychain и открытые security/release-проверки
 этот запуск не подтверждает.
 
 Production worker из Nix-пакета проверен без службы хранения секретов: 6/6

@@ -1,42 +1,12 @@
 # Приватный Android key pipe — PUBLIC spike
 
-Стенд собирает **продуктовые** `BiometricKeyPipe.kt`, `BiometricOsKey.kt` и `biometric_key_pipe.cpp`
-в отдельный APK `dev.taypeer.biometricspike`. Основной APK, его классы покрытия
-и профиль не меняются. Граница предварительно задана
-[контрактом биометрии](../../docs/android-biometry.md).
-Native bridge и библиотека берутся из неизменяемого capture успешной продуктовой
-сборки: `manifest.json`, `uniffi/` и `jniLibs/`, с SHA-256 каждого файла и APK.
-Runner проверяет capture и отказывает при `--skip-build` с другим source/APK.
+Это архив результатов. Для повторения нужен Android-клиент и связанный с ним
+стенд из ревизии `e061e96`. В текущем дереве остался самостоятельный
+[Rust helper](rust-wrap/README.md) для проверки совместимости на искусственных данных.
 
-```sh
-rtk proxy python3 spikes/android-biometric-pipe/check.py --serial emulator-5554 --product-native-capture artifacts/android/recovery-handoff-saf-host-covered-lint-producer-fixed/native-inputs --output artifacts/android/biometric-pipe-api31
-```
-
-Тесты используют настоящий JCA RSA/OAEP и настоящий JNI/private pipe. Все
-ключи и 32-byte pattern специально созданы как PUBLIC fixtures. Проверяются
-exact length/EOF, повтор, отмена, EPIPE, запрещённый файловый sink и исключение
-провайдера. Gated JCA provider отдельно доказывает, что cancel закрывает FD/EOF
-до возврата blocked decrypt, а поздний результат не публикуется.
-
-Для OS-сценариев нужен специально зарегистрированный PUBLIC finger 1. Helper
-работает только с явно выбранным ARM64 emulator API31+ без существующего PIN,
-сохраняет boot-bound receipt и позволяет восстановить исходное lock-disabled
-состояние. Он не изменяет физический телефон или чужой заблокированный профиль.
-
-```sh
-rtk proxy python3 spikes/android-biometric-pipe/enroll.py --serial emulator-5554 --state artifacts/android/PUBLIC-biometric-state.json
-rtk proxy python3 spikes/android-biometric-pipe/check.py --serial emulator-5554 --product-native-capture artifacts/android/recovery-handoff-saf-host-covered-lint-producer-fixed/native-inputs --authorize-public-finger --output artifacts/android/PUBLIC-biometric-os-check
-rtk proxy python3 spikes/android-biometric-pipe/enroll.py --serial emulator-5554 --state artifacts/android/PUBLIC-biometric-state.json --restore
-```
-
-OS tests используют настоящие auth-bound Keystore key и strong CryptoObject,
-проверяют отказ нового Cipher без prompt, binding registry и JCA/Rust OAEP
-совместимость. [Rust helper](rust-wrap/README.md) принимает только PUBLIC SPKI
-и заворачивает фиксированные 32×`0x50`; пароль или произвольный ReadKey ему
-передать нельзя. Runner доставляет только этот PUBLIC ciphertext тому же alias.
-Маркер private APK может запросить лишь fixed finger 1 или rejected finger 2.
-Точный `--test-class package.Class#method` позволяет независимый повтор; между
-запусками останавливается только собственный PUBLIC APK.
+В тестовом APK проверяли передачу дескриптора через JNI, закрытие потока,
+отмену запроса, ошибки провайдера и авторизацию через Android Keystore.
+Использовали выделенные эмуляторы и синтетический образец из 32 байтов `0x50`.
 
 На 2026-10-08 `biometric-os-rust-auth-api36-16k-platform-cancel-comparison`
 подтвердил 12/12. API31 ранняя отмена AndroidX (`biometric-api31-early-androidx-cancel-independent`)
