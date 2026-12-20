@@ -92,9 +92,7 @@ pub(super) fn entry_move_preserves_identity_and_survives_reopening() {
         assert!(window.find(destination(&source)).visible());
         assert!(window.find(destination(&target)).visible());
     });
-    // Kit does not expose Button's disabled flag; the actual click must be inert.
-    click(&mut app, "confirm-entry-move");
-    app.wait_idle();
+    click_disabled(&mut app, "confirm-entry-move");
     app.update(|window, _| {
         assert!(window.find("confirm-entry-move").visible());
         assert!(window.try_find("entry-move-error").is_none());

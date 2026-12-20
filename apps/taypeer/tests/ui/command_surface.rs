@@ -23,11 +23,17 @@ pub(super) fn modal_focus_keeps_window_lock_shortcut() {
     });
     app.update(|window, cx| {
         // Kit's press() renders inside dispatch, before view observers settle the locked route.
-        let key = gpui_kit::Keystroke::parse(&taypeer_desktop_platform::primary_shortcut("l"))
+        let key = gpui_kit::Keystroke::parse(taypeer_desktop_platform::primary_shortcut!("l"))
             .expect("valid public window shortcut");
         window.dispatch_keystroke(key, cx);
     });
     app.pump();
+    app.update(|window, _| {
+        assert!(
+            window.try_find("icon-search").is_none() && window.try_find("icon-selection").is_none(),
+            "the first locked frame must not retain the dialog"
+        );
+    });
     app.wait(
         "window shortcut locks through the focused modal",
         |window, _| {

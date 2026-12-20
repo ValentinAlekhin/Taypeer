@@ -211,7 +211,7 @@ impl<H: SyncHost> SyncView<H> {
                     .tooltip(full.clone())
                     .on_click(move |_, window, cx| {
                         let full = full.clone();
-                        window.open_dialog(cx, move |dialog, _, _| {
+                        open_modal(window, cx, move |dialog, _, _| {
                             dialog.title(tr("sync.identity")).child(full.clone())
                         });
                     });
@@ -376,7 +376,7 @@ pub fn share<H: SyncHost>(store: Entity<H>, window: &mut Window, cx: &mut App) {
             _subscription: subscription,
         }
     });
-    window.open_dialog(cx, move |dialog, window, _| {
+    open_modal(window, cx, move |dialog, window, _| {
         let close = store.clone();
         dialog
             .title(tr("ui.share"))

@@ -134,8 +134,8 @@ pub(super) fn labels_focus_fields_without_moving_values() {
     });
     app.update(|window, cx| {
         window.click("read-None-Notes", cx);
-        window.press(&taypeer_desktop_platform::primary_shortcut("a"), cx);
-        window.press(&taypeer_desktop_platform::primary_shortcut("c"), cx);
+        window.press(taypeer_desktop_platform::primary_shortcut!("a"), cx);
+        window.press(taypeer_desktop_platform::primary_shortcut!("c"), cx);
         assert_eq!(
             cx.global::<taypeer_desktop_platform::Platform>()
                 .fixture_clipboard(),

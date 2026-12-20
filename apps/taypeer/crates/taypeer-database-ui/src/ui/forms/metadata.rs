@@ -743,7 +743,7 @@ pub(in crate::ui) fn show(
     let form = cx.new(|cx| MetadataForm::new(connection, view, window, cx));
     let focus = form.read(cx).name.clone();
     let retained = form.clone();
-    window.open_dialog(cx, move |dialog, window, cx| {
+    open_modal(window, cx, move |dialog, window, cx| {
         let close = form.clone();
         dialog
             .title(tr(title))

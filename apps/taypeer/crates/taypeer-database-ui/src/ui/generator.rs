@@ -188,7 +188,7 @@ impl GeneratorView {
             exclusions: self.exclusions.clone(),
             exclude_similar: self.exclude_similar,
         });
-        window.open_dialog(cx, move |dialog, window, _| {
+        open_modal(window, cx, move |dialog, window, _| {
             dialog
                 .title(tr("ui.generator_options"))
                 .width(window.rem_size() * 35.)
@@ -588,7 +588,7 @@ impl Render for GeneratorView {
 }
 pub(super) fn open_generator(editor: Entity<EditorStore>, window: &mut Window, cx: &mut App) {
     let view = cx.new(|cx| GeneratorView::new(Some(editor), window, cx));
-    window.open_dialog(cx, move |dialog, window, cx| {
+    open_modal(window, cx, move |dialog, window, cx| {
         dialog
             .width(
                 window.rem_size()

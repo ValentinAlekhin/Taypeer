@@ -5,7 +5,7 @@ pub(super) fn inline_settings_apply_and_keep_invalid_input() {
     let directory = tempfile::tempdir().unwrap();
     let profile = directory.path().join("profile");
     let mut app = start(directory.path(), "inline-settings");
-    app.update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut(","), cx));
+    app.update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!(","), cx));
     app.wait("inline device name ready", |window, _| {
         window
             .try_find("device-name")
@@ -56,7 +56,7 @@ pub(super) fn inline_settings_apply_and_keep_invalid_input() {
     drop(app);
     let mut reopened = start(directory.path(), "inline-settings-reopened");
     reopened
-        .update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut(","), cx));
+        .update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!(","), cx));
     reopened.wait("inline name survives reopening", |window, _| {
         window
             .try_find("device-name")

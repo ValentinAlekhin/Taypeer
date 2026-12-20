@@ -285,7 +285,7 @@ pub(in crate::ui) fn move_entry(
         error: None,
     });
     let submit = form.downgrade();
-    window.open_dialog(cx, move |dialog, window, _| {
+    open_modal(window, cx, move |dialog, window, _| {
         let cancel = form.clone();
         dialog
             .title(tr("ui.move_entry"))

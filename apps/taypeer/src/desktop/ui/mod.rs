@@ -38,36 +38,36 @@ pub(super) fn bind(cx: &mut App) {
     command_surface::register(cx);
     cx.bind_keys([
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("n"),
+            taypeer_desktop_platform::primary_shortcut!("n"),
             NewEntry,
             Some("Taypeer"),
         ),
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("e"),
+            taypeer_desktop_platform::primary_shortcut!("e"),
             EditEntry,
             Some("Taypeer"),
         ),
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("o"),
+            taypeer_desktop_platform::primary_shortcut!("o"),
             OpenDatabase,
             Some("Taypeer"),
         ),
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("shift-n"),
+            taypeer_desktop_platform::primary_shortcut!("shift-n"),
             CreateDatabase,
             Some("Taypeer"),
         ),
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut(","),
+            taypeer_desktop_platform::primary_shortcut!(","),
             ShowSettings,
             Some("Taypeer"),
         ),
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("w"),
+            taypeer_desktop_platform::primary_shortcut!("w"),
             CloseWindow,
             Some("Taypeer"),
         ),
-        KeyBinding::new(&taypeer_desktop_platform::primary_shortcut("q"), Quit, None),
+        KeyBinding::new(taypeer_desktop_platform::primary_shortcut!("q"), Quit, None),
     ]);
 }
 

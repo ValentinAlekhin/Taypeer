@@ -119,6 +119,17 @@ mod desktop {
         });
         app.pump();
     }
+    fn click_disabled(app: &mut Session, id: &'static str) {
+        app.wait_idle();
+        wait_for_stable_control(app, id);
+        app.step(id);
+        app.update(|window, cx| {
+            assert_eq!(window.find(id).disabled(), Some(true), "{id}");
+            window.click(id, cx);
+        });
+        app.pump();
+        app.wait_idle();
+    }
     fn observed_input(
         window: &gpui_kit::Window,
         id: &'static str,
@@ -138,7 +149,6 @@ mod desktop {
     }
 
     // The pause action is present while startup owns the receive form.
-    // Kit does not expose disabled inputs through native accessibility yet.
     fn wait_receive_ready(app: &mut Session) {
         app.wait("receive service ready", |window, _| {
             window
@@ -180,7 +190,7 @@ mod desktop {
                 "input enabled: {id}"
             );
             window.click(id, cx);
-            window.press(&taypeer_desktop_platform::primary_shortcut("a"), cx);
+            window.press(taypeer_desktop_platform::primary_shortcut!("a"), cx);
         });
         app.pump();
         app.update(|window, cx| {
@@ -451,7 +461,7 @@ mod desktop {
     }
     fn open(app: &mut Session, path: &Path) {
         app.open_paths(Some(vec![path.to_owned()]));
-        app.update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut("o"), cx));
+        app.update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!("o"), cx));
         app.pump();
         app.assert_dialogs_consumed();
         unlock(app);
@@ -591,7 +601,7 @@ mod desktop {
         fill(&mut b, "invitation-password", PASSWORD);
         click(&mut b, "invitation-code");
         b.update(|window, cx| {
-            window.press(&taypeer_desktop_platform::primary_shortcut("v"), cx);
+            window.press(taypeer_desktop_platform::primary_shortcut!("v"), cx);
         });
         b.pump();
 
@@ -697,7 +707,7 @@ mod desktop {
         app.update(|window, _| {
             assert_eq!(title_cell(window).unwrap().path().last(), Some(&identity))
         });
-        app.update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut(","), cx));
+        app.update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!(","), cx));
         app.wait("settings opened", |window, _| {
             window.try_find("font-size").is_some()
         });
@@ -721,7 +731,7 @@ mod desktop {
         app.wait("zoomed workspace", |window, _| title_cell(window).is_some());
         app.update(|window, cx| {
             assert_eq!(title_cell(window).unwrap().path().last(), Some(&identity));
-            window.press(&taypeer_desktop_platform::primary_shortcut("f"), cx);
+            window.press(taypeer_desktop_platform::primary_shortcut!("f"), cx);
         });
         app.pump();
         app.update(|window, _| assert_eq!(window.find("search").focused(), Some(true)));
@@ -801,7 +811,7 @@ mod desktop {
             std::fs::write(path.with_extension("fail-before"), b"PUBLIC fault").unwrap();
             fill_nowait(&mut app, "field-name", "PUBLIC first attempt");
             app.update(|window, cx| {
-                window.press(&taypeer_desktop_platform::primary_shortcut("s"), cx)
+                window.press(taypeer_desktop_platform::primary_shortcut!("s"), cx)
             });
             app.pump();
             app.wait_idle();
@@ -849,7 +859,7 @@ mod desktop {
             std::fs::write(&fault, b"PUBLIC fault").unwrap();
             fill_nowait(&mut app, "field-name", "PUBLIC confirmed before cancel");
             app.update(|window, cx| {
-                window.press(&taypeer_desktop_platform::primary_shortcut("s"), cx)
+                window.press(taypeer_desktop_platform::primary_shortcut!("s"), cx)
             });
             if uncertain {
                 app.wait_idle();
@@ -909,7 +919,7 @@ mod desktop {
         });
         std::fs::write(path.with_extension("hold-after"), b"PUBLIC hold").unwrap();
         fill_nowait(&mut app, "field-name", "PUBLIC committed during lock");
-        app.update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut("s"), cx));
+        app.update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!("s"), cx));
         app.pump();
         app.wait("storage committed before response", |_, _| {
             path.with_extension("committed").exists()
@@ -942,7 +952,7 @@ mod desktop {
         click(&mut app, "edit-entry");
         std::fs::write(path.with_extension("hold-after"), b"PUBLIC hold").unwrap();
         fill_nowait(&mut app, "field-name", "PUBLIC captured input");
-        app.update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut("s"), cx));
+        app.update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!("s"), cx));
         app.wait(
             "first snapshot committed while response is delayed",
             |_, _| path.with_extension("committed").exists(),
@@ -1007,13 +1017,8 @@ mod desktop {
         let directory = tempfile::tempdir().unwrap();
         let mut app = start(directory.path(), "manual-save-choices");
         let path = create(&mut app, &directory.path().join("PUBLIC.taypeer"));
-        app.update(|window, cx| {
-            assert!(window.find("new-entry").visible());
-            assert!(window.try_find("ungrouped").is_none());
-            window.click("new-entry", cx);
-        });
-        app.pump();
-        app.wait_idle();
+        app.update(|window, _| assert!(window.try_find("ungrouped").is_none()));
+        click_disabled(&mut app, "new-entry");
         app.update(|window, _| {
             assert!(
                 window.try_find("save-entry").is_none(),
@@ -1136,7 +1141,7 @@ mod desktop {
         click(&mut app, "empty-add-group");
         fill_nowait(&mut app, "field-name", "PUBLIC captured group");
         std::fs::write(path.with_extension("hold-after"), b"PUBLIC hold").unwrap();
-        app.update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut("s"), cx));
+        app.update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!("s"), cx));
         app.wait(
             "metadata snapshot committed while response is delayed",
             |_, _| path.with_extension("committed").exists(),

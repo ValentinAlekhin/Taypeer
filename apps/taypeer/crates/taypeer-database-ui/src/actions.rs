@@ -36,24 +36,24 @@ actions!(
 pub fn bind(cx: &mut App) {
     cx.bind_keys([
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("f"),
+            taypeer_desktop_platform::primary_shortcut!("f"),
             FocusSearch,
             Some("Taypeer"),
         ),
         KeyBinding::new("enter", EntryEnter, Some("DataTable")),
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("s"),
+            taypeer_desktop_platform::primary_shortcut!("s"),
             SaveEntry,
             Some("Taypeer"),
         ),
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("l"),
+            taypeer_desktop_platform::primary_shortcut!("l"),
             LockDatabase,
             Some("Taypeer"),
         ),
         KeyBinding::new("escape", CancelEditing, Some("Taypeer")),
         KeyBinding::new(
-            &taypeer_desktop_platform::primary_shortcut("s"),
+            taypeer_desktop_platform::primary_shortcut!("s"),
             SaveEntry,
             Some("TaypeerMetadata"),
         ),

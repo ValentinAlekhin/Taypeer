@@ -334,6 +334,17 @@ pub fn file_size(bytes: u64) -> String {
     format!("{number}\u{a0}{}", tr(units[unit]))
 }
 
+/// Remove the dialog on close so the first locked frame cannot show its contents.
+pub fn open_modal(
+    window: &mut Window,
+    cx: &mut App,
+    build: impl Fn(dialog::Dialog, &mut Window, &mut App) -> dialog::Dialog + 'static,
+) {
+    window.open_dialog(cx, move |dialog, window, cx| {
+        build(dialog, window, cx).entrance(dialog::DialogEntrance::None)
+    });
+}
+
 /// Kit's plain Dialog requires an explicit footer; actions retain its focus trap.
 pub fn dialog_actions() -> AnyElement {
     h_flex()

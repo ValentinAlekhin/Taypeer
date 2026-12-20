@@ -41,12 +41,14 @@ pub fn profile_path() -> std::io::Result<std::path::PathBuf> {
         .map_err(|_| std::io::Error::new(std::io::ErrorKind::NotFound, "profile unavailable"))
 }
 
-/// Resolve the platform primary command modifier; feature commands supply the chord.
-pub fn primary_shortcut(chord: &str) -> String {
-    let modifier = if cfg!(target_os = "macos") {
-        "cmd"
-    } else {
-        "ctrl"
+/// Build a static GPUI shortcut with the platform's primary command modifier.
+#[macro_export]
+macro_rules! primary_shortcut {
+    ($chord:literal) => {
+        if cfg!(target_os = "macos") {
+            concat!("cmd-", $chord)
+        } else {
+            concat!("ctrl-", $chord)
+        }
     };
-    format!("{modifier}-{chord}")
 }

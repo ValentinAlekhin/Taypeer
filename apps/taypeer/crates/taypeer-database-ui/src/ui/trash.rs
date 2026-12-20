@@ -498,7 +498,7 @@ impl TrashView {
                 _subscription: subscription,
             }
         });
-        window.open_dialog(cx, move |dialog_builder, window, cx| {
+        open_modal(window, cx, move |dialog_builder, window, cx| {
             let blocked = owner
                 .read_with(cx, |owner, _| owner.blocks_navigation())
                 .unwrap_or(true);

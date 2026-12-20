@@ -110,7 +110,7 @@ fn paste_clipboard(source: &mut Session, probe: &mut Session) {
     source.transfer_clipboard_to(probe);
     fill(probe, "field-name", "");
     probe.update(|window, cx| {
-        window.press(&taypeer_desktop_platform::primary_shortcut("v"), cx);
+        window.press(taypeer_desktop_platform::primary_shortcut!("v"), cx);
     });
     probe.pump();
 }

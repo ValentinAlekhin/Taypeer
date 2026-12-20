@@ -53,7 +53,7 @@ fn secret_input(app: &mut Session, id: &'static str, value: &str) {
     app.step("master password input");
     app.update(|window, cx| {
         window.click(id, cx);
-        window.press(&taypeer_desktop_platform::primary_shortcut("a"), cx);
+        window.press(taypeer_desktop_platform::primary_shortcut!("a"), cx);
         window.input(value, cx);
         assert_eq!(observed_input(window, id).focused(), Some(true));
     });
@@ -144,13 +144,13 @@ pub(super) fn password_rotation_retries_the_exact_durable_attempt() {
     );
     app.update(|window, cx| {
         window.click("rotation-password", cx);
-        window.press(&taypeer_desktop_platform::primary_shortcut("a"), cx);
+        window.press(taypeer_desktop_platform::primary_shortcut!("a"), cx);
         window.input("PUBLIC changed frozen input", cx);
         window.click("rotation-reveal-password", cx);
         window.click("rotation-cancel", cx);
         window.press("escape", cx);
         window.dispatch_keystroke(
-            gpui_kit::Keystroke::parse(&taypeer_desktop_platform::primary_shortcut("q")).unwrap(),
+            gpui_kit::Keystroke::parse(taypeer_desktop_platform::primary_shortcut!("q")).unwrap(),
             cx,
         );
     });
@@ -208,7 +208,7 @@ pub(super) fn password_rotation_lock_revokes_the_pending_form() {
     let committed = std::fs::read(&path).unwrap();
     app.update(|window, cx| {
         window.dispatch_keystroke(
-            gpui_kit::Keystroke::parse(&taypeer_desktop_platform::primary_shortcut("q")).unwrap(),
+            gpui_kit::Keystroke::parse(taypeer_desktop_platform::primary_shortcut!("q")).unwrap(),
             cx,
         );
     });
@@ -237,7 +237,7 @@ pub(super) fn password_rotation_lock_revokes_the_pending_form() {
     let mut reopened = portable(directory.path(), "password-rotation-lock-reopened");
     reopened.open_paths(Some(vec![path.clone()]));
     reopened
-        .update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut("o"), cx));
+        .update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!("o"), cx));
     reopened.pump();
     reopened.assert_dialogs_consumed();
     unlock_with(&mut reopened, NEXT_PASSWORD);

@@ -2,22 +2,10 @@
 use super::*;
 use gpui_kit::InputEvent;
 
-fn search_id(window: &gpui_kit::Window) -> gpui_kit::ElementId {
-    gpui_kit::base::test_support::snapshots(window)
-        .into_iter()
-        .find(|element| {
-            element.visible()
-                && element.value().is_some()
-                && element.bounds().origin.x < gpui_kit::px(250.)
-        })
-        .and_then(|element| element.path().last().cloned())
-        .expect("native settings search input")
-}
-
 fn search(app: &mut Session, text: &str) {
     app.update(|window, cx| {
-        window.click(search_id(window), cx);
-        window.press(&taypeer_desktop_platform::primary_shortcut("a"), cx);
+        window.within("settings-sidebar").click("input-state", cx);
+        window.press(taypeer_desktop_platform::primary_shortcut!("a"), cx);
         if text.is_empty() {
             window.press("backspace", cx);
         } else {
@@ -45,7 +33,7 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
             "settings-layout",
             gpui_kit::size(gpui_kit::px(width), gpui_kit::px(height)),
         );
-        app.update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut(","), cx));
+        app.update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!(","), cx));
         app.wait("settings sidebar and fields installed", |window, _| {
             window.try_find("0-0").is_some() && window.try_find("font-size").is_some()
         });
@@ -58,7 +46,9 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
             assert!(window.try_find("settings-tabs").is_none());
             assert!(window.try_find("database-name").is_none());
             assert!(window.within("settings-sidebar").try_find("0-1").is_none());
-            let search = window.find(search_id(window));
+            let search = window.within("settings-sidebar").find("input-state");
+            assert!(search.visible() && search.value().is_some());
+            assert!(search.bounds().origin.x < gpui_kit::px(250.));
             assert_eq!(
                 search.label(),
                 Some(if russian {
@@ -82,7 +72,7 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
                 assert_eq!(biometric.label(), Some("Touch ID"));
             });
             let preferences = std::fs::read(directory.path().join("preferences.toml")).ok();
-            click(&mut app, "biometric");
+            click_disabled(&mut app, "biometric");
             app.update(|window, _| {
                 let biometric = window.find("biometric");
                 assert!(biometric.visible());
@@ -129,7 +119,11 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
             app.wait(
                 "open settings localizes the native search after language change",
                 |window, _| {
-                    window.find(search_id(window)).label() == Some("Поиск настроек")
+                    window
+                        .within("settings-sidebar")
+                        .find("input-state")
+                        .label()
+                        == Some("Поиск настроек")
                         && std::fs::read_to_string(directory.path().join("preferences.toml"))
                             .is_ok_and(|text| text.contains("language = \"ru\""))
                 },
@@ -264,7 +258,13 @@ pub(super) fn settings_sidebar_search_and_locked_access() {
             assert!(window.try_find("actual-kdf").is_none());
             assert!(window.try_find("attachment-usage").is_none());
             assert!(window.try_find("attachment-quota-exceeded").is_none());
-            assert_eq!(window.find(search_id(window)).value(), Some(""));
+            assert_eq!(
+                window
+                    .within("settings-sidebar")
+                    .find("input-state")
+                    .value(),
+                Some("")
+            );
         });
         assert!(app.worker_controls().iter().all(|worker| !worker.is_open()));
         app.assert_capture_safe();

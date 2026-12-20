@@ -84,7 +84,7 @@ pub(super) fn database_history_rejects_stale_provider_and_preserves_other_databa
 
     app.update(|window, cx| {
         let key =
-            gpui_kit::Keystroke::parse(&taypeer_desktop_platform::primary_shortcut("shift-n"))
+            gpui_kit::Keystroke::parse(taypeer_desktop_platform::primary_shortcut!("shift-n"))
                 .unwrap();
         window.dispatch_keystroke(key, cx);
     });

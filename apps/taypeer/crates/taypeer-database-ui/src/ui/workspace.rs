@@ -722,7 +722,7 @@ impl WorkspaceStore {
     }
     fn confirm_navigation(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let store = cx.entity();
-        window.open_dialog(cx, move |dialog, window, _| {
+        super::style::open_modal(window, cx, move |dialog, window, _| {
             let save = store.clone();
             let discard = store.clone();
             let stay = store.clone();

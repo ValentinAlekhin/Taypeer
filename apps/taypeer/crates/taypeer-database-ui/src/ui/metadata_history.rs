@@ -104,7 +104,7 @@ pub(super) fn show(
 ) {
     let revisions: Vec<_> = rows.iter().map(|row| row.id.clone()).collect();
     let rows = std::rc::Rc::new(rows);
-    window.open_dialog(cx, move |dialog, window, cx| {
+    open_modal(window, cx, move |dialog, window, cx| {
         let current = store
             .read_with(cx, |store, _| target.is_current(store))
             .unwrap_or(false);

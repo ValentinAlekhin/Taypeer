@@ -39,17 +39,18 @@ pub fn run(profile: Option<std::path::PathBuf>) {
             // Initial native window bounds are platform pixels, independent of app zoom.
             let options = WindowOptions {
                 app_id: cfg!(target_os = "linux").then(|| "io.taypeer.Taypeer".to_owned()),
-                window_bounds: Some(WindowBounds::centered(size(px(1320.), px(820.)), cx)),
+                window_bounds: Some(WindowBounds::centered(None, size(px(1320.), px(820.)), cx)),
                 window_min_size: Some(size(px(1100.), px(720.))),
                 ..gpui_kit::component::TitleBar::window_options()
             };
-            cx.spawn(async move |cx| {
-                if let Err(error) = cx.open_window(options, |window, cx| {
-                    window.set_window_title("Taypeer");
-                    let view = cx.new(|cx| ui::AppView::new(window, cx));
-                    cx.activate(true);
-                    cx.new(|cx| Root::new(view, window, cx))
-                }) {
+            let opening = cx.open_window(options, |window, cx| {
+                window.set_window_title("Taypeer");
+                let view = cx.new(|cx| ui::AppView::new(window, cx));
+                cx.activate(true);
+                cx.new(|cx| Root::new(view, window, cx))
+            });
+            cx.spawn(async move |_| {
+                if let Err(error) = opening.await {
                     eprintln!("Could not open the Taypeer UI window: {error}");
                 }
             })

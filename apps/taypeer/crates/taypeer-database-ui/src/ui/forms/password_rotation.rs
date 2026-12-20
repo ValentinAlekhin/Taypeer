@@ -396,7 +396,7 @@ impl Render for PasswordRotation {
 }
 pub(in crate::ui) fn show(form: Entity<PasswordRotation>, window: &mut Window, cx: &mut App) {
     let focus = form.downgrade();
-    window.open_dialog(cx, move |dialog, window, cx| {
+    open_modal(window, cx, move |dialog, window, cx| {
         let editing = form.read(cx).editing();
         let cancel = form.downgrade();
         let submit = form.downgrade();

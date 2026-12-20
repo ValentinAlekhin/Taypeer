@@ -364,7 +364,7 @@ pub fn choose(
 ) {
     let picker = cx.new(|cx| IconPicker::new(&selected, Some(Rc::new(on_select)), window, cx));
     let search = picker.read(cx).search.clone();
-    window.open_dialog(cx, move |dialog, window, _| {
+    open_modal(window, cx, move |dialog, window, _| {
         dialog
             .title(tr("ui.choose_icon"))
             .width(window.rem_size() * 42.5)

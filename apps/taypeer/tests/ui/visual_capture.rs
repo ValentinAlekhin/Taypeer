@@ -8,7 +8,7 @@ pub(super) fn capture_guards_and_supported_viewports() {
         click(&mut app, "welcome-create");
         assert_eq!(app.capture_checkpoint("dialog-forbidden").unwrap_err(), "PNG forbidden for sensitive UI or closed window");
         click(&mut app, "dialog-cancel");
-        app.update(|window, cx| window.press(&taypeer_desktop_platform::primary_shortcut(","), cx));
+        app.update(|window, cx| window.press(taypeer_desktop_platform::primary_shortcut!(","), cx));
         app.wait("settings installed", |window, _| window.try_find("device-name").is_some());
         if app.captures_enabled() { assert!(app.capture_checkpoint("settings").expect("safe settings PNG").exists()); }
     }

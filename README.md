@@ -18,7 +18,7 @@ Android 12+ ARM64 и Linux x86_64 (NixOS/niri/Wayland). [Продуктовые 
 ## Начать разработку
 
 Установи Python 3.9+ и Rust через rustup. [rust-toolchain.toml](rust-toolchain.toml)
-выбирает Rust **1.97.1** с rustfmt и Clippy. Для проверки ссылок в Markdown
+выбирает Rust **1.100.1** с rustfmt и Clippy. Для проверки ссылок в Markdown
 нужен pnpm **10.17.1**, он установит проектный Node.js **22.22.3**.
 
 ```sh

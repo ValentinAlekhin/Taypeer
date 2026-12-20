@@ -11,7 +11,7 @@ fn quality(app: &mut Session, key: &'static str) {
 
 fn lock(app: &mut Session) {
     app.update(|window, cx| {
-        let key = gpui_kit::Keystroke::parse(&taypeer_desktop_platform::primary_shortcut("l"))
+        let key = gpui_kit::Keystroke::parse(taypeer_desktop_platform::primary_shortcut!("l"))
             .expect("valid public window shortcut");
         window.dispatch_keystroke(key, cx);
     });
@@ -74,7 +74,7 @@ fn rotation_secret(app: &mut Session, id: &'static str, value: &str) {
     app.step("synthetic rotation password input");
     app.update(|window, cx| {
         window.click(id, cx);
-        window.press(&taypeer_desktop_platform::primary_shortcut("a"), cx);
+        window.press(taypeer_desktop_platform::primary_shortcut!("a"), cx);
         window.input(value, cx);
         assert_eq!(observed_input(window, id).focused(), Some(true));
         assert!(observed_input(window, id).value().is_none());
@@ -211,7 +211,7 @@ fn protected_multiline(app: &mut Session, value: &str) {
     app.step("protected multiline attribute input");
     app.update(|window, cx| {
         window.click("field-value", cx);
-        window.press(&taypeer_desktop_platform::primary_shortcut("a"), cx);
+        window.press(taypeer_desktop_platform::primary_shortcut!("a"), cx);
         window.input(value, cx);
         assert_eq!(attribute_value(window).focused(), Some(true));
         assert!(attribute_value(window).value() == Some(value));

@@ -1,6 +1,6 @@
 {
   description = "Taypeer desktop for Linux";
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/a7868a727837f3c09cee2ce0ca671c76b1589fed";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/458eea23fac6699754aa45b16e705cbb3ce75ef3";
   outputs = { self, nixpkgs }:
     let
       system = "x86_64-linux";
@@ -9,7 +9,8 @@
       fontsConf = pkgs.makeFontsConf {
         fontDirectories = [ (pkgs.ibm-plex.override { families = [ "sans" "mono" ]; }) pkgs.noto-fonts pkgs.noto-fonts-color-emoji ];
       };
-      package = pkgs.rustPlatform.buildRustPackage {
+      rust = pkgs.rustPackages_1_100;
+      package = rust.rustPlatform.buildRustPackage {
         pname = "taypeer";
         version = "0.1.0";
         src = pkgs.lib.cleanSourceWith {
@@ -23,7 +24,7 @@
             in (path == toString ./. || buildSource)
               && !(builtins.elem name [ ".git" ".cache" ".codex" "target" "ref" "node_modules" "artifacts" "result" ]);
         };
-        cargoLock = { lockFile = ./Cargo.lock; allowBuiltinFetchGit = true; };
+        cargoLock.lockFile = ./Cargo.lock;
         nativeBuildInputs = with pkgs; [ pkg-config makeWrapper imagemagick ];
         buildInputs = libraries;
         cargoBuildFlags = [ "-p" "taypeer" "--bin" "taypeer" ];
@@ -47,7 +48,7 @@
       packages.${system} = { default = package; taypeer = package; };
       apps.${system}.default = { type = "app"; program = "${package}/bin/taypeer"; };
       devShells.${system}.default = pkgs.mkShell {
-        nativeBuildInputs = with pkgs; [ cargo rustc clippy rustfmt pkg-config pnpm ];
+        nativeBuildInputs = [ rust.cargo rust.rustc rust.clippy rust.rustfmt pkgs.pkg-config pkgs.pnpm_10 ];
         buildInputs = libraries;
         LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath libraries;
         FONTCONFIG_FILE = fontsConf;

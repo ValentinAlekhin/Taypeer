@@ -945,7 +945,7 @@ fn open_form(form: Entity<TextForm>, title: &'static str, window: &mut Window, c
         .fields
         .first()
         .map(|field| field.control.focus(field.revealed, cx));
-    window.open_dialog(cx, move |dialog, window, _| {
+    open_modal(window, cx, move |dialog, window, _| {
         let save = form.clone();
         let cancel = form.clone();
         dialog
