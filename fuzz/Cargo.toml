@@ -18,7 +18,7 @@ fuzzing = ["dep:libfuzzer-sys"]
 
 [dependencies]
 libfuzzer-sys = { version = "=0.4.13", optional = true }
-serde_json = "=1.0.151"
+serde_json = "=1.0.157"
 taypeer-document = { path = "../crates/taypeer-document" }
 taypeer-storage = { path = "../crates/taypeer-storage" }
 taypeer-trust = { path = "../crates/taypeer-trust" }

@@ -15,9 +15,9 @@ rust-version = "1.100.1"
 publish = false
 
 [workspace.dependencies]
-zxcvbn = { version = "=3.1.1", default-features = false }
+zxcvbn = { version = "=3.1.2", default-features = false }
 directories = "=6.0.0"
-thiserror = "=2.0.18"
+thiserror = "=2.0.21"
 wayland-server = "=0.31.14"
 wayland-client = "=0.31.15"
 wayland-protocols = { version = "=0.32.13", features = ["client", "staging"] }
@@ -39,7 +39,7 @@ iroh = { version = "=1.1.0", default-features = false, features = ["tls-ring"] }
 iroh-relay = { version = "=1.1.0", default-features = false, features = ["tls-ring"] }
 tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "sync", "time", "io-util", "fs"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "rustls"] }
-url = "=2.5.8"
+url = "=2.5.9"
 image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif", "ico"] }
 html5ever = "=0.27.0"
 usvg = { version = "=0.46.0", default-features = false }
@@ -53,15 +53,15 @@ argon2 = { version = "=0.5.3", features = ["zeroize"] }
 chacha20poly1305 = "=0.10.1"
 poly1305 = { version = "=0.8.0", features = ["zeroize"] }
 rand_core = { version = "=0.6.4", features = ["getrandom"] }
-zeroize = { version = "=1.9.0", features = ["serde"] }
+zeroize = { version = "=1.9.2", features = ["serde"] }
 tempfile = "=3.27.0"
 atomicwrites = "=0.4.4"
-winx = "=0.36.4"
-rustix = { version = "=1.1.4", features = ["fs"] }
+winx = "=0.36.5"
+rustix = { version = "=1.1.6", features = ["fs"] }
 filedescriptor = "=0.8.3"
 base64 = "=0.22.1"
 rsa = { version = "=0.9.10", default-features = false, features = ["std", "u64_digit"] }
-sha1 = "=0.10.6"
+sha1 = "=0.10.7"
 
 taypeer-core = { path = "crates/taypeer-core" }
 taypeer-document = { path = "crates/taypeer-document" }
