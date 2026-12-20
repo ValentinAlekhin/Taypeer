@@ -8,15 +8,13 @@ from .runner import TaskError
 
 RUSTDOC_ENV = {"RUSTDOCFLAGS": "-D warnings"}
 FUZZ_MANIFEST = "fuzz/Cargo.toml"
-ARCH_SCRIPT_PREFIX = "arch:"
 SUPPORTED_DESKTOP_HOSTS = (HostPlatform.MACOS, HostPlatform.LINUX)
 
 
-def run_pnpm(runner, script):
-    dependency = "likec4" if script.startswith(ARCH_SCRIPT_PREFIX) else "markdown-it"
-    if not runner.dry_run and not (runner.root / "node_modules" / dependency).exists():
+def docs(runner):
+    if not runner.dry_run and not (runner.root / "node_modules" / "markdown-it").exists():
         raise TaskError(messages.INSTALL_NODE_TOOLS.format(version=PNPM_VERSION))
-    runner.run(["pnpm", script])
+    runner.run(["pnpm", "docs:check"])
 
 
 def rust_quality(runner, packages):
@@ -65,9 +63,7 @@ def tools(runner):
 def run(runner, profile, packages=(), suite=DesktopSuite.ALL):
     profile = CheckProfile(profile)
     if profile == CheckProfile.DOCS:
-        run_pnpm(runner, "docs:check")
-    elif profile == CheckProfile.ARCH:
-        run_pnpm(runner, "arch:check")
+        docs(runner)
     elif profile == CheckProfile.TOOLS:
         tools(runner)
     elif profile == CheckProfile.RUST:
@@ -82,8 +78,7 @@ def run(runner, profile, packages=(), suite=DesktopSuite.ALL):
     elif profile == CheckProfile.FULL:
         from . import cache
 
-        run_pnpm(runner, "arch:check")
-        run_pnpm(runner, "docs:check")
+        docs(runner)
         tools(runner)
         rust_quality(runner, ())
         fuzz(runner)

@@ -24,7 +24,7 @@ class DevTests(unittest.TestCase):
         with patch.object(execution.subprocess, "Popen", side_effect=AssertionError("spawned a process")), patch.object(
             execution.shutil, "which", side_effect=AssertionError("probed tools")
         ):
-            for args in ((), ("check",), ("build",), ("run",), ("arch",), ("cache",), ("design",), ("android",), ("ui",), ("setup",), ("fixtures",), ("spike",)):
+            for args in ((), ("check",), ("build",), ("run",), ("cache",), ("design",), ("android",), ("ui",), ("setup",), ("fixtures",), ("spike",)):
                 with self.subTest(args=args):
                     status, output = self.invoke(*args)
                     self.assertEqual(status, 0)
@@ -47,11 +47,11 @@ class DevTests(unittest.TestCase):
                     self.assertEqual(status, 0)
                     self.assertIn("Working directory:", output)
 
-    def test_full_retains_old_gate_and_separate_app_harnesses(self):
+    def test_full_checks_docs_tools_rust_and_separate_app_harnesses(self):
         status, output = self.invoke("--dry-run", "check", "full")
         self.assertEqual(status, 0)
         for expected in (
-            "pnpm arch:check", "pnpm docs:check", "unittest discover",
+            "pnpm docs:check", "unittest discover",
             "cargo fmt --all -- --check",
             "cargo check --workspace --all-targets --all-features --locked",
             "cargo clippy --workspace --all-targets --all-features --locked -- -D warnings",
@@ -151,8 +151,7 @@ sys.exit(9 if os.environ.get('DEV_TEST_FAIL') == sys.argv[1] else 0)
             executable.write_text(stub)
             executable.chmod(0o755)
         self.env = {**os.environ, "PATH": str(self.bin), "DEV_TEST_LOG": str(self.log)}
-        for dependency in ("likec4", "markdown-it"):
-            (self.root / "node_modules" / dependency).mkdir(parents=True)
+        (self.root / "node_modules/markdown-it").mkdir(parents=True)
 
     def invoke(self, *args):
         return subprocess.run(
@@ -163,9 +162,8 @@ sys.exit(9 if os.environ.get('DEV_TEST_FAIL') == sys.argv[1] else 0)
     def calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
 
-    def test_docs_runs_without_rust_or_likec4(self):
+    def test_docs_runs_without_rust(self):
         (self.bin / "cargo").unlink()
-        (self.root / "node_modules/likec4").rmdir()
         result = self.invoke("check", "docs")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call["args"] for call in self.calls()], [["docs:check"]])
@@ -202,10 +200,10 @@ sys.exit(9 if os.environ.get('DEV_TEST_FAIL') == sys.argv[1] else 0)
         result = self.invoke("build", "desktop")
         self.assertEqual(result.returncode, 127)
         self.assertIn("command not found: cargo", result.stderr)
-        self.env["DEV_TEST_FAIL"] = "arch:check"
+        self.env["DEV_TEST_FAIL"] = "docs:check"
         result = self.invoke("check", "full")
         self.assertEqual(result.returncode, 9, result.stderr)
-        self.assertEqual(self.calls()[0]["args"], ["arch:check"])
+        self.assertEqual(self.calls()[0]["args"], ["docs:check"])
 
 
 if __name__ == "__main__":

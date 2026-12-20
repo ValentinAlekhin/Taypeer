@@ -17,7 +17,6 @@ GROUP_HELP = {
     "check": "run an explicit verification profile",
     "build": "build the desktop application or platform package",
     "run": "run the desktop application or platform package",
-    "arch": "architecture viewer and formatting",
     "cache": "report or maintain disposable build caches",
     "design": "design build/verify/export/publish/status via its Python API",
     "android": "Android builds, explicit device QA and visual checks",
@@ -34,7 +33,6 @@ REPLAYER_HELP = "absolute pinned log-writes source directory"
 
 CHECK_HELP = {
     "docs": "Markdown references and checker tests",
-    "arch": "LikeC4 formatting, complete model and model references",
     "tools": "Python development workflow tests",
     "rust": "Rust fmt/check/Clippy/tests/Rustdoc, optionally selected packages",
     "desktop": "component matrix, AppView scenarios and headless smoke",

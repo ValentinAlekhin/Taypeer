@@ -35,7 +35,6 @@ BUILD_COMMAND = re.compile(
 )
 DEV_COMMAND = re.compile(r"(?:^|[/\s])dev\.py(?:\s|$)")
 ACTIVE_DEV_ACTIONS = {
-    "arch": ("dev", "build"),
     "design": ("build", "verify", "export", "publish"),
     "android": ("host", "test", "visual", "check-host", "build-native"),
     "ui": ("compare",),

@@ -12,7 +12,7 @@
 *.aab
 *.dmg
 
-# Python tooling used by design and spike scripts.
+# Python tooling.
 __pycache__/
 *.py[cod]
 .venv/
@@ -47,9 +47,7 @@ __pycache__/
 .pypirc
 .cargo/credentials
 .cargo/credentials.toml
-# Keep the shared MCP setup; other Codex state belongs to the local session.
-/.codex/*
-!/.codex/config.toml
+/.codex/
 *.log
 *.pem
 *.key

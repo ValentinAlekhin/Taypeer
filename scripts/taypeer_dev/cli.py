@@ -13,7 +13,6 @@ from .config import (BuildProfile, BuildTarget, CheckProfile, CommandGroup,
                      INHERIT_PROCESS_GROUP_ENV)
 from .runner import Runner, TaskError
 
-ARCH_ACTIONS = ("dev", "build", "format")
 CACHE_ACTIONS = ("report", "check", "clean")
 ANDROID_NATIVE = "build-native"
 ANDROID_HOST_CHECK = "check-host"
@@ -69,10 +68,9 @@ def make_parser():
             elif name == CommandGroup.RUN and target != BuildTarget.MACOS:
                 item.add_argument("arguments", nargs=argparse.REMAINDER, help=messages.APP_ARGS_HELP)
 
-    for name, choices in ((CommandGroup.ARCH, ARCH_ACTIONS), (CommandGroup.CACHE, CACHE_ACTIONS)):
-        actions = group_parsers[name].add_subparsers(dest="action")
-        for action in choices:
-            actions.add_parser(action)
+    actions = group_parsers[CommandGroup.CACHE].add_subparsers(dest="action")
+    for action in CACHE_ACTIONS:
+        actions.add_parser(action)
 
     actions = group_parsers[CommandGroup.ANDROID].add_subparsers(dest="action")
     native = actions.add_parser(ANDROID_NATIVE)
@@ -134,8 +132,6 @@ def dispatch(runner, args):
             runner.run(["/usr/bin/open", "-n", "target/Taypeer.app"])
         else:
             runner.run(["nix", "run", "path:.#", "--", *tail])
-    elif command == CommandGroup.ARCH:
-        checks.run_pnpm(runner, f"arch:{args.action}")
     elif command == CommandGroup.CACHE:
         from . import cache
         return cache.run(runner, args.action)

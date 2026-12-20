@@ -21,20 +21,12 @@
 - KeePassXC — ориентир взаимодействия и средство проверки KDBX. Копирование кода
   требует отдельного учёта его лицензии; поведение продукта определяется spec.md.
 
-UI-ориентиры, исходники и атрибуция иконок находятся в [wireframes](../wireframes/README.md).
-Ссылки на остальные upstream и нормативные материалы собраны в spec.md.
-Ревизии референсов не следует автоматически переносить в Cargo.toml.
+[Каталог Lucide](../resources/lucide/README.md) содержит иконки записей.
+[Значки действий](../resources/ui-icons/) сохраняют отдельные SVG-контуры
+для desktop. Оба набора используют [лицензии Lucide и Feather](../resources/lucide/LICENSE)
+(ISC и MIT). В наборе действий из Feather заимствованы `arrow-up`, `arrow-down`,
+`image` и `link`.
+[Иконка Taypeer](../resources/taypeer.png) сгенерирована с помощью image_gen.
+Из неё собираются значки macOS и Linux.
 
-## Инструменты архитектуры
-
-LikeC4 CLI **1.59.3**, pnpm **10.17.1**, проектный Node.js **22.22.3** закреплены
-в package.json и pnpm-lock.yaml. Для разбора Markdown используются markdown-it
-14.1.0 и github-slugger 2.0.0. Это инструменты документации, не Rust-зависимости.
-
-[Официальный likec4-dsl](https://github.com/likec4/likec4/tree/43f0b705d668a56055a14755f7564c36d1bb2e5a/skills/likec4-dsl)
-установлен в `.agents/skills/likec4-dsl` из выпуска `v1.59.3`,
-ревизия `43f0b705d668a56055a14755f7564c36d1bb2e5a`, лицензия MIT.
-При обновлении сохранять происхождение и проверять примеры установленным CLI:
-справочник не заменяет парсер закреплённого выпуска.
-[Локальный навык процесса](../.agents/skills/taypeer-architecture/SKILL.md)
-описывает только правила Taypeer.
+Остальные источники перечислены в [спецификации](../spec.md).

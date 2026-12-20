@@ -16,8 +16,7 @@ rtk proxy python3 scripts/dev.py --dry-run check full
 ```
 
 Choose checks explicitly from the changed behavior. There is no automatic Git
-change detector and no default full run. Apply the architecture skill before
-changes; use the Rust, design and platform QA skills when their scope applies.
+change detector and no default full run. Use the Rust, design and platform QA skills when their scope applies.
 The entry point calls modules in [`scripts/taypeer_dev/`](../../../scripts/taypeer_dev/).
 Project shell recipes have been migrated; generated Gradle wrappers remain.
 
@@ -26,7 +25,6 @@ Project shell recipes have been migrated; generated Gradle wrappers remain.
 | Change | Checks |
 | --- | --- |
 | Markdown, instructions or prose in a skill | `check docs` |
-| LikeC4 model or architecture tooling | `check arch`; add `check docs` for Markdown changes and inspect affected views |
 | FIG or design source/assets | `design build`, `design verify`, `design export`; inspect affected PNGs with [taypeer-design](../taypeer-design/SKILL.md) |
 | Development tools, command orchestration or CI | `check tools` runs root Python tests; also run affected backend tests/commands. Executable tooling changes require `check full` |
 | Local Rust change | `check rust --package NAME` plus relevant behavior tests; select affected consumer packages explicitly |
@@ -46,7 +44,7 @@ Run `check full` in CI and after changes to shared dependencies, toolchain,
 Rust contracts between components or executable developer tooling. For other
 changes select the relevant rows; combine them when a task spans areas.
 Documentation or FIG edits alone do not require a full run. The full check
-retains the common architecture/docs/tools/Rust/fuzz/desktop/release/smoke
+retains the common docs/tools/Rust/fuzz/desktop/release/smoke
 checks; Android, OpenPencil, privileged security stands and native acceptance
 remain explicit. Historical reports retain commands from their original snapshots;
 use the Python CLI for the current checkout.
@@ -76,7 +74,6 @@ generates only the iconset and ICNS in `target/`.
 for platform requirements. Running the application can use the ordinary user
 profile; pass an explicit public test profile when testing synthetic data.
 
-`arch dev`, `arch build` and `arch format` wrap the pinned pnpm commands.
 `design …`, Android QA and `ui compare …` call their existing Python workflow
 owners; use their `--help` and retain their arguments and safety guards.
 `android check-host [-- GRADLE_ARGS]` runs host tests, APK builds and packaging

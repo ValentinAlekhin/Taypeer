@@ -3,8 +3,7 @@
 Двусторонний сценарий реализован общим runtime owner, Native Android bridge и
 Compose `ManagementState` / `ManagementScreen`. Это контракт с отдельно
 указанными доказательствами; приёмка Android UI остаётся отдельной.
-Модель LikeC4 проверена
-до реализации. Само наличие `ConsentManagement` и `TransferManagement`
+Само наличие `ConsentManagement` и `TransferManagement`
 не подтверждает сетевой сценарий.
 Требования принадлежат [spec.md](../spec.md#синхронизация-и-доверенные-устройства), композиция —
 [wireframes](../wireframes/README.md). Восстановление нового доверенного набора

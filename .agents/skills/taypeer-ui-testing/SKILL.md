@@ -5,7 +5,7 @@ description: Verify Taypeer desktop component appearance against OpenPencil with
 
 # Taypeer UI testing
 
-Use the repository architecture and Rust skills. Read [testing documentation](../../../docs/testing.md)
+Use the repository Rust skill. Read [testing documentation](../../../docs/testing.md)
 for commands, supported configurations and remaining acceptance gaps, then inspect
 [the session](../../../apps/taypeer/src/desktop/testing.rs) and
 [scenarios](../../../apps/taypeer/tests/ui.rs).

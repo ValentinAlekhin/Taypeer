@@ -3,7 +3,7 @@
 Стенд собирает **продуктовые** `BiometricKeyPipe.kt`, `BiometricOsKey.kt` и `biometric_key_pipe.cpp`
 в отдельный APK `dev.taypeer.biometricspike`. Основной APK, его классы покрытия
 и профиль не меняются. Граница предварительно задана
-[контрактом биометрии](../../docs/android-biometry.md) и validated LikeC4 flows.
+[контрактом биометрии](../../docs/android-biometry.md).
 Native bridge и библиотека берутся из неизменяемого capture успешной продуктовой
 сборки: `manifest.json`, `uniffi/` и `jniLibs/`, с SHA-256 каждого файла и APK.
 Runner проверяет capture и отказывает при `--skip-build` с другим source/APK.

@@ -90,7 +90,7 @@ Wayland/X11 и конфигурацию дополнительных шрифт�
 устройств с получением ciphertext при блокировке. Тестовая платформа не обращается
 к реальному буферу, диалогам, профилю пользователя или службе хранения секретов.
 
-Общий `sh scripts/check.sh` завершён успешно на Linux: LikeC4/документация,
+Общий `sh scripts/check.sh` завершён успешно на Linux: документация,
 Rustfmt, все targets/features, Clippy без предупреждений, workspace-тесты,
 UI 8/8, Rustdoc с запретом предупреждений, production release и публичный
 headless smoke. macOS Keychain, Android и открытые security/release-проверки

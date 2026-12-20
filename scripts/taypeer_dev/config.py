@@ -31,7 +31,6 @@ class HostPlatform(ValueEnum):
 
 class CheckProfile(ValueEnum):
     DOCS = "docs"
-    ARCH = "arch"
     TOOLS = "tools"
     RUST = "rust"
     DESKTOP = "desktop"
@@ -52,7 +51,6 @@ class CommandGroup(ValueEnum):
     CHECK = "check"
     BUILD = "build"
     RUN = "run"
-    ARCH = "arch"
     CACHE = "cache"
     DESIGN = "design"
     ANDROID = "android"

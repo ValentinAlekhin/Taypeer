@@ -20,7 +20,7 @@ Rustdoc, release и smoke. Лог — `artifacts/check-security-review-20261018.
 После финального уточнения границы профиля и включения Poly1305 wipe повторены
 workspace Clippy, fuzz Clippy/smoke, runtime/storage с all-features:
 198 passed / 5 явных subprocess helpers ignored; MSVC cross-Clippy storage всех
-targets, Rustfmt и проверка архитектуры/28 Markdown-документов также прошли.
+targets, Rustfmt и проверка 28 Markdown-документов также прошли.
 
 Целевые KAT, отсутствие IPC read-ahead, Android chunk/error-контракт и redacted
 Debug прошли. Драйвер `power_cut` собран; на обычной файловой системе прошли
@@ -76,8 +76,8 @@ SHA-256 архива сверён с прежним registry lock; сравне�
 или настроенная биометрическая разблокировка активирует только свою БД;
 блокировка сохраняет её ciphertext-обмен. Старые профили/dev-файлы не импортируются.
 
-Полный `sh scripts/check.sh` прошёл с обычным параллелизмом Cargo: архитектура
-и ссылки, fmt/check/Clippy, parser smoke, workspace-тесты, 24 компонентных случая
+Полный `sh scripts/check.sh` прошёл с обычным параллелизмом Cargo.
+Проверены ссылки, fmt/check/Clippy, parser smoke, workspace-тесты, 24 компонентных случая
 на двух языках, темах и трёх размерах шрифта, все 23 AppView-сценария, Rustdoc
 с запретом предупреждений, release-сборка и smoke. Runtime: 150 passed / 5 явных
 subprocess helpers ignored; services: 80 / 2 генератора ignored; storage: 43;
@@ -137,9 +137,7 @@ Parser smoke прошёл 19 PUBLIC seeds / 152 детерминированны
 ASan/libFuzzer document/storage/trust прошли по 1000 итераций; storage повторён
 с enrolled/reader credential seeds. Это короткая проверка harness, не длительная
 кампания и не независимый криптографический разбор.
-LikeC4 и ссылки прошли: 73 элемента, 44 вида. Изменённые deployment/логические
-виды экспортированы и просмотрены; Android projection исправлен после обнаружения
-обрезанного большого PNG. Нативная память, полное rollback, power-cut, реальный
+Ссылки проверены. Нативная память, полный откат, power-cut, реальный
 Android и целевой Wayland/macOS остаются открытыми в [roadmap](roadmap.md).
 
 Проверены отказы [Android run 39123356951](https://github.com/ValentinAlekhin/Taypeer/actions/runs/39123356951)
@@ -154,7 +152,7 @@ Android завершал установку SDK с кодом 127: workflow те
 
 ## Локальный аудит desktop — 2026-10-17
 
-Архитектура, локальные ссылки, Rustfmt и `cargo check-all` прошли.
+Локальные ссылки, Rustfmt и `cargo check-all` прошли.
 Все 23 сценария настоящего AppView прошли отдельной командой из
 [UI runbook](#быстрые-rust-сценарии-macos-ui).
 Общий `sh scripts/check.sh` остановился на Clippy:
@@ -167,15 +165,9 @@ Android завершал установку SDK с кодом 127: workflow те
 сохранены отдельно от native/security acceptance.
 Нативные окна, Keychain, Linux/Wayland и Android в этом аудите не проверялись.
 
-При последующей чистке документации `check.sh` повторён: архитектура, ссылки,
+При последующей чистке документации `check.sh` повторён: ссылки,
 fmt/check прошли, Clippy остановил его на том же `Reply::Management`.
-После сверки статусов LikeC4 полная validation и `pnpm arch:check` прошли;
-проверены ссылки всех 28 изменённых Markdown и оба изменённых проектных скилла.
-Экспортированы и просмотрены 15 архитектурных views. В PNG `androidProcesses`
-есть обрезание правой и нижней частей большого deployment-графа; этот экспорт
-не считается полной визуальной проверкой вида. Остальные 14 просмотренных видов
-не выявили обрезаний или наложений узлов. Изменения документации не закрывают
-открытую платформенную или продуктовую приёмку.
+Проверены ссылки в 28 изменённых Markdown-файлах.
 
 ## Android: текущие сценарии и границы приёмки
 
@@ -238,7 +230,7 @@ host build, visual builder matrix и hardware acceptance сообщаются о
 icon sheet и добавления двух форм родителя группы нужна новая матрица.
 
 `parent-access-common-check-linted.log` подтверждает полный общий
-`scripts/check.sh`: LikeC4, fmt/check/Clippy, workspace tests, 23 AppView-сценария,
+`scripts/check.sh`: fmt/check/Clippy, workspace tests, 23 AppView-сценария,
 Rustdoc, release workspace и smoke. Отдельно прошли 12 shared parent-регрессий,
 9 runtime Access-регрессий, один настоящий процессный сценарий Access и один
 Native credential mapping сценарий. Python QA utility: 40/40.
@@ -260,10 +252,6 @@ Eager70 и отдельный camera-denial stage в этот явно выбр�
 Его валидный отчёт JaCoCo, связанный с frozen original classes/source и APK выше,
 содержит 4325/5136 строк (84,21%) и 3182/5326 ветвей (59,74%). Это промежуточное
 покрытие Parent/Access, не полная матрица и не покрытие новых Recovery/Handoff/SAF/Bio.
-На этом checkpoint архитектурные flows recovery, handoff и биометрии прошли
-whole-model validation. Результаты более поздней продуктовой интеграции приведены
-ниже; validation модели сама по себе не подтверждает поведение.
-
 Следующий source checkpoint: shared keyed-open 6 passed, private bounded key FD
 reader 4 passed, Runtime management handoff 5 passed (2 protected receipt и
 3 настоящих Iroh/worker сценария), весь Native bridge с android-test-support
@@ -569,8 +557,7 @@ Android unit-тесты, lint, сборка APK и проверка ELF/ZIP 16-�
 | Android UI | 8 Compose-сценариев на API31, включая тогдашнее автосохранение/фокус, lock/reopen, несколько форм и scripted SAF-return |
 | Android platform | По 31 сценарию на API36/PS16K; на API36 P2P повторён отдельно после исправления teardown, также повторён на PS16K |
 | Android artifacts | build/lint (0 ошибок, 11 предупреждений), 3 ARM64 ELF, ZIP 16 КиБ и release manifest без debug probes проверены |
-| Архитектура и FIG | 8 LikeC4-файлов, 69 элементов, 30 views; изменённые виды просмотрены; 170 артбордов опубликованы локально |
-| Общая интеграция | `RUST_TEST_THREADS=2 sh scripts/check.sh` прошёл: модель/ссылки, fmt/check/Clippy, workspace tests, Rustdoc, release и smoke |
+| Общая интеграция | `RUST_TEST_THREADS=2 sh scripts/check.sh` прошёл: ссылки, fmt/check/Clippy, workspace tests, Rustdoc, release и smoke |
 
 Android APK имел SHA-256
 `7cdb4be30682c1e06c75fcd315c83c7a05fbb7727ba01203b088273c189866c8`.
@@ -632,14 +619,13 @@ Native Keychain не запускался. Этот фундамент ещё н
 | Команда `check` | Состав |
 | --- | --- |
 | `docs` | Ссылки активных Markdown-документов и якоря целей, тесты разбора ссылок |
-| `arch` | Форматирование и полная валидация LikeC4, статусы, повторные связи и ссылки модели; Markdown проверяется отдельно через `docs` |
 | `tools` | Stdlib-тесты корневых Python-инструментов в `scripts/`; тесты специализированных backend запускаются отдельно |
 | `rust [--package NAME]` | Rustfmt, check, Clippy без предупреждений, тесты и Rustdoc; без пакета — workspace, `--package` можно повторять, зависимые потребители автоматически не тестируются |
 | `desktop [--suite NAME]` | `components`, `appview`, `smoke` или `all` (по умолчанию): компонентные тесты, реальные AppView-сценарии, headless smoke |
 | `fuzz` | Форматирование, Clippy и corpus-smoke отдельного fuzz-workspace |
 | `linux-package [PATH]` | Проверка production entrypoints, desktop-интеграции и packaged worker; по умолчанию `result` |
 | `power-cut --helper ABS --log-writes-source ABS` | Явный привилегированный Linux/ext4 replay; условия в [runbook](power-cut.md) |
-| `full` | Общие docs/arch/tools/Rust/fuzz/desktop-проверки, release-сборка и отчёт кэшей |
+| `full` | Общие docs/tools/Rust/fuzz/desktop-проверки, release-сборка и отчёт кэшей |
 
 `check full` обязателен в CI и после изменений общих зависимостей, toolchain,
 межкомпонентных Rust-контрактов и исполняемого инструментария разработки.
@@ -664,13 +650,11 @@ Native Keychain не запускался. Этот фундамент ещё н
 очистки. Сценарии на временных каталогах проверяют отказ без частичного удаления
 и сохранение соседних build outputs, AVD и QA evidence.
 
-Проверки артефактов не доказывают соответствия поведения кода архитектуре
-или порядка работы агента. Поведенческие тесты находятся рядом с ядром,
-адаптером документа и сервисом; общий smoke вызывает реальные команды
+Поведенческие тесты находятся рядом с ядром, адаптером документа и сервисом.
+Общий smoke вызывает реальные команды
 демонстрационной БД. Они не заменяют UI-приёмку или проверку зашифрованного файла.
 
-CI выполняет `python3 scripts/dev.py check full` на macOS и Ubuntu; на Ubuntu
-дополнительно запускает `arch build` и сохраняет сайт как артефакт.
+CI выполняет `python3 scripts/dev.py check full` на macOS и Ubuntu.
 До первого удалённого запуска это конфигурация CI и локальные результаты. Отдельный
 [Android workflow](../.github/workflows/android.yml) устанавливает SDK/NDK и
 выполняет host checks; AVD UI/network матрица пока запускается локально runner.
@@ -797,8 +781,7 @@ cargo test -p taypeer --features component-rendering --test components --locked
 
 ### Подгонка desktop UI — 2026-10-06
 
-Итоговый `RUST_TEST_THREADS=2 sh scripts/check.sh` прошёл полностью: архитектура
-и ссылки, fmt/check/Clippy, workspace tests, 20 настоящих AppView-сценариев,
+Итоговый `RUST_TEST_THREADS=2 sh scripts/check.sh` прошёл полностью: ссылки, fmt/check/Clippy, workspace tests, 20 настоящих AppView-сценариев,
 492 сочетания компонентной матрицы, Rustdoc, release workspace и smoke.
 Дополнительно прошли 11 тестов сравнения и 13 тестов workflow макетов.
 Нативные Keychain tests штатно пропущены; Peekaboo не использовался.
@@ -828,7 +811,7 @@ Peekaboo и нативная интерактивная приёмка в это
 
 ### Desktop DnD групп — 2026-10-06
 
-Общий `RUST_TEST_THREADS=2 sh scripts/check.sh` прошёл: архитектура, fmt/check/Clippy,
+Общий `RUST_TEST_THREADS=2 sh scripts/check.sh` прошёл: fmt/check/Clippy,
 workspace tests, 504 сочетания компонентной матрицы, 21 AppView-сценарий,
 Rustdoc, release и smoke. Отдельный сценарий DnD повторён с внеэкранным Metal:
 просмотрены PNG подтверждённого дерева и drag preview. После финального уточнения
@@ -850,12 +833,6 @@ Rustdoc, release и smoke. Отдельный сценарий DnD повтор�
 поиск, темы, en/ru, фокус, прокрутка и минимальное окно. В отчёте указываются
 ОС/архитектура, наблюдаемый результат и оставшиеся проверки; AX-значение
 не заменяет подтверждение видимого кадра.
-
-После правок представлений выполнить `pnpm arch:dev`, просмотреть затронутые виды,
-проверить читаемость и навигацию. После изменения MCP проверить stdio initialize,
-список инструментов, чтение проекта/элемента/представления и поиск связей.
-При обновлении навыка проверить два сценария: изменение взаимодействия требует
-модель до кода; внутренний багфикс допускает обоснованное отсутствие влияния.
 
 ## Новый macOS UI — 2026-09-15
 
@@ -887,7 +864,6 @@ Rustdoc, release и smoke. Отдельный сценарий DnD повтор�
 Peekaboo resize сначала вернул прежнюю геометрию до обработки события приложением.
 
 Общий `sh scripts/check.sh` прошёл; нативные Keychain-тесты не запускались.
-Представления `macosUi` и `uiEdit` экспортированы и просмотрены.
 Локальные снимки — `artifacts/macos-ui-qa/` (игнорируются Git).
 Это выборочная UI-проверка: полная матрица клавиатуры, VoiceOver, IME,
 автоматическая смена темы ОС, macOS 15 и Android остаются открытыми.
@@ -1386,8 +1362,8 @@ Feature-only **postcommit ACK fault** подменяет успешный отв
 
 ### Интеграционная проверка desktop RC — 2026-10-19
 
-`rtk proxy python3 scripts/dev.py check full` завершился успешно: архитектура,
-документация, Python tooling, Rust formatting/check/Clippy, fuzz smoke, workspace
+`rtk proxy python3 scripts/dev.py check full` завершился успешно.
+Проверены документация, Python tooling, Rust formatting/check/Clippy, fuzz smoke, workspace
 tests, rustdoc, release и demo smoke. Матрица компонентов прошла 26 случаев ×
 2 языка × 2 темы × 3 размера шрифта; AppView — 37 сценариев, включая ротацию
 пароля и отзыв истории при смене БД. Полный прогон выполнен при интеграции `574ccba`;
@@ -1424,8 +1400,8 @@ Touch ID, камера, IME/VoiceOver, sleep/resume, power-cut и полная �
 перенос мышью, корзину и уведомления явной загрузки изображений.
 Последующие `d556996` и `ba5c4ea` меняют только регрессионные сценарии.
 
-`rtk proxy python3 scripts/dev.py check full` завершился успешно: архитектура,
-документация, Python tooling, fmt/check/Clippy, fuzz smoke, workspace tests,
+`rtk proxy python3 scripts/dev.py check full` завершился успешно.
+Проверены документация, Python tooling, fmt/check/Clippy, fuzz smoke, workspace tests,
 46 AppView-сценариев, Rustdoc, workspace release и demo smoke. Компонентная
 матрица прошла 26 случаев × 2 языка × 2 темы × 3 размера текста; панели записи
 также проверены на ширинах 380/520/614. После дополнения теста возврата из корзины
@@ -1565,7 +1541,7 @@ AppView проходит ошибку сохранения, повтор кно�
 
 Локальная проверка 2026-09-22: целевые сервисные, документные и CLI-тесты,
 шесть процессных сценариев повторов и оба новых AppView-сценария прошли.
-Общий `scripts/check.sh` прошёл архитектуру, форматирование, check-all, Clippy
+Общий `scripts/check.sh` прошёл форматирование, check-all, Clippy
 и неоконный набор тестов, но первоначальный полный UI-прогон был нестабильным: в подготовке
 группы `fill(field-name)` иногда наблюдает пустое значение после синтетического
 ввода. Воспроизводится также в существующих сценариях, до проверки сохранения;

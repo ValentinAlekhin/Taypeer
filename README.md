@@ -28,17 +28,15 @@ pnpm устанавливает проектный Node.js **22.22.3** по lock
 
 ```sh
 pnpm install --frozen-lockfile
-python3 scripts/dev.py arch dev
 python3 scripts/dev.py run desktop
 python3 scripts/dev.py check rust --package taypeer-core
 ```
 
 На машине владельца используй `rtk proxy python3 scripts/dev.py …`.
-Перед каждой задачей сначала проверь архитектурное влияние; порядок описан
-в [AGENTS.md](AGENTS.md). CLI без команды показывает справку; глобальный
+CLI без команды показывает справку; глобальный
 `--dry-run` перед командой печатает её шаги без выполнения.
 
-Проверку выбирают явно: `check docs`, `check arch`, `check tools`, `check rust`,
+Проверку выбирают явно: `check docs`, `check tools`, `check rust`,
 `check desktop`, `check fuzz` или `check linux-package [PATH]`. У Rust можно
 повторять `--package NAME`, у desktop выбирать `--suite components`, `appview`
 или `smoke`. Документация и макеты не требуют полного Rust-прогона.
@@ -46,19 +44,19 @@ python3 scripts/dev.py check rust --package taypeer-core
 состав наборов — в [документации проверок](docs/testing.md#общая-проверка-проекта).
 
 `check full` нужен для CI, общих зависимостей, toolchain, межкомпонентных
-Rust-контрактов и исполняемого инструментария разработки. Он проверяет LikeC4,
+Rust-контрактов и исполняемого инструментария разработки. Он проверяет
 ссылки, инструменты, Rustdoc, сборку, поведенческие тесты Rust, desktop
 AppView-сценарии на macOS/Linux и конечный `--smoke-test` без открытия окна.
 После загрузки зависимостей явный офлайн-режим Rust:
 `CARGO_NET_OFFLINE=true python3 scripts/dev.py check full`.
 [CI](.github/workflows/ci.yml) настроен на macOS и Ubuntu,
-сохранение сборки архитектуры, production Nix-пакет и Windows storage job.
+production Nix-пакет и Windows storage job.
 Нативная приёмка платформ и проверки безопасности учитываются
 [отдельно](docs/testing.md).
 
 Сборка и запуск: `build desktop [--release]`, `run desktop -- ARGS`,
 `build macos [--release]` / `run macos` для подписанного bundle и
-`build linux` / `run linux` для Nix. Группы `arch`, `design`, `android` и
+`build linux` / `run linux` для Nix. Группы `design`, `android` и
 `ui compare` вызывают Python API специализированных инструментов;
 их требования и проверки сохранены. `scripts/dev.py` — точка входа, логика
 проверок, упаковки, кэшей и платформенных сборок находится в
@@ -96,7 +94,7 @@ SDK/AVD, Gradle, основной `target/deps`, release, корпуса, про
 
 | Источник | Назначение |
 | --- | --- |
-| [Архитектура](docs/architecture.md) | Просмотр LikeC4, карта представлений, принципы и владение документацией |
+| [Архитектура](docs/architecture.md) | Границы компонентов, хранение и обмен |
 | [Скилл Rust](.agents/skills/taypeer-rust/SKILL.md) | Обязательные правила работы, декомпозиция, идиомы Rust и критерии ревью |
 | [Команда разработки](.agents/skills/taypeer-dev/SKILL.md) | Выбор проверок, сборка, запуск и специализированные workflows |
 | [Спецификация](spec.md), [словарь](CONTEXT.md) | Требования и термины |
@@ -108,7 +106,7 @@ SDK/AVD, Gradle, основной `target/deps`, release, корпуса, про
 | [Fixtures](tests/fixtures/README.md) | Искусственные тестовые данные |
 
 `ref/` исключён из Git и не нужен для сборки. Временные БД и ключи хранятся
-в исключённом из Git `local-data/`; результаты генерации архитектуры — в `artifacts/`.
+в исключённом из Git `local-data/`. Результаты проверок находятся в `artifacts/`.
 Лицензия собственного кода пока не выбрана; сторонние лицензии и атрибуция сохраняются.
 
 ## Платформы и runtime

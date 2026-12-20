@@ -30,14 +30,14 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - name: Install architecture tooling
+      - name: Install Markdown checker dependencies
         run: pnpm install --frozen-lockfile
       - name: Install Linux GUI dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype6-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libxcb-xkb-dev libx11-dev libegl1-mesa-dev libvulkan-dev libglib2.0-dev libssl-dev
       - name: Install repository toolchain
         run: rustup show
-      - name: Check architecture, documentation and Rust
+      - name: Check documentation, tools and Rust
         run: python3 scripts/dev.py check full
       - name: Upload UI failure diagnostics
         if: failure()
@@ -47,16 +47,6 @@ jobs:
           path: artifacts/ui/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Build architecture viewer
-        if: runner.os == 'Linux'
-        run: python3 scripts/dev.py arch build
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: runner.os == 'Linux'
-        with:
-          name: taypeer-architecture
-          path: artifacts/architecture/
-          if-no-files-found: error
-          retention-days: 14
 
   windows-storage:
     name: Windows encrypted storage
