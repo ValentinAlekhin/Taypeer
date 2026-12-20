@@ -34,8 +34,8 @@ qrcode = { version = "=0.14.1", default-features = false }
 taypeer-trust = { path = "crates/taypeer-trust" }
 ed25519-dalek = { version = "=2.2.0", features = ["rand_core", "zeroize"] }
 taypeer-sync = { path = "crates/taypeer-sync" }
-iroh = { version = "=1.1.0", default-features = false, features = ["tls-ring"] }
-iroh-relay = { version = "=1.1.0", default-features = false, features = ["tls-ring"] }
+iroh = { version = "=1.7.0", default-features = false, features = ["tls-ring"] }
+iroh-relay = { version = "=1.7.0", default-features = false, features = ["tls-ring"] }
 tokio = { version = "=1.54.2", features = ["rt-multi-thread", "macros", "sync", "time", "io-util", "fs"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "rustls"] }
 url = "=2.5.9"
