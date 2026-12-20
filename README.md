@@ -38,6 +38,16 @@ CLI без команды показывает справку. Глобальн�
 | Собрать или запустить desktop | `build desktop [--release]`, `run desktop -- ARGS` |
 | Собрать подписанный macOS bundle | `build macos [--release]` |
 | Собрать и проверить Nix-пакет | `build linux`, `check linux-package [PATH]` |
+| Посмотреть локальный журнал временного VPS | `droplet status` (`{}` означает, что открытых запусков нет) |
+
+`droplet begin [--minutes N]` резервирует один запуск на 1–60 минут в
+`local-data/droplets/`. До создания сервера сохрани имя из ответа, после создания
+выполни `droplet bind RUN_ID ID`. Когда работа закончена, отметь
+`droplet close RUN_ID --pending`, чтобы следующий сеанс мог продолжить очистку.
+Команды работают только с журналом. По истечении срока сервер продолжает
+тарифицироваться. После проверки удаления в DigitalOcean
+выполни `droplet close RUN_ID --absent ID`. Если сервер точно не создавался
+и ID ещё не привязан, используй `droplet close RUN_ID --not-created`.
 
 В [правилах работы](AGENTS.md#проверки) описано, когда нужен `check full`. В [CI](.github/workflows/ci.yml) он запускается
 на macOS и Ubuntu. Nix-пакет и библиотека хранения Windows проверяются отдельно.

@@ -18,6 +18,7 @@ GROUP_HELP = {
     "build": "build the desktop application or platform package",
     "run": "run the desktop application or platform package",
     "cache": "report or maintain disposable build caches",
+    "droplet": "local QA journal only, no cloud calls / локальный журнал VPS без обращения к облаку",
     "setup": "explicit one-time platform setup",
     "fixtures": "explicit PUBLIC fixture generation",
     "spike": "isolated research builds; separate workspaces and evidence",

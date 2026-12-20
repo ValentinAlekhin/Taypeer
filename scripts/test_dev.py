@@ -24,7 +24,7 @@ class DevTests(unittest.TestCase):
         with patch.object(execution.subprocess, "Popen", side_effect=AssertionError("spawned a process")), patch.object(
             execution.shutil, "which", side_effect=AssertionError("probed tools")
         ):
-            for args in ((), ("check",), ("build",), ("run",), ("cache",), ("setup",), ("fixtures",), ("spike",)):
+            for args in ((), ("check",), ("build",), ("run",), ("cache",), ("droplet",), ("setup",), ("fixtures",), ("spike",)):
                 with self.subTest(args=args):
                     status, output = self.invoke(*args)
                     self.assertEqual(status, 0)
@@ -32,6 +32,7 @@ class DevTests(unittest.TestCase):
             for args in (
                 ("check", "full"), ("build", "macos"), ("build", "linux"),
                 ("run", "macos"), ("run", "linux"), ("cache", "clean"),
+                ("droplet", "begin"), ("droplet", "status"),
                 ("build", "macos-icon"), ("setup", "macos-signing"),
                 ("fixtures", "create-corpus", "PUBLIC-corpus"),
                 ("check", "power-cut", "--helper", "/PUBLIC/helper", "--log-writes-source", "/PUBLIC/source"),
@@ -128,6 +129,15 @@ sys.exit(9 if os.environ.get('DEV_TEST_FAIL') == sys.argv[1] else 0)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call["args"] for call in self.calls()], [["docs:check"]])
         self.assertEqual(self.calls()[0]["cwd"], str(self.root.resolve()))
+
+    def test_droplet_journal_uses_checkout_from_another_directory(self):
+        result = self.invoke("droplet", "begin")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run = json.loads(result.stdout)
+        self.assertTrue((self.root / "local-data/droplets/active.json").is_file())
+        self.assertFalse((self.bin / "local-data").exists())
+        self.assertEqual(self.invoke("droplet", "close", run["run_id"]).returncode, 2)
+        self.assertEqual(json.loads(self.invoke("droplet", "status").stdout)["run_id"], run["run_id"])
 
     def test_package_checks_are_scoped_and_stop_at_first_failure(self):
         self.env["DEV_TEST_FAIL"] = "clippy"

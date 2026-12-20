@@ -66,6 +66,20 @@ def make_parser():
     for action in CACHE_ACTIONS:
         actions.add_parser(action)
 
+    droplets = group_parsers[CommandGroup.DROPLET].add_subparsers(dest="action")
+    begin = droplets.add_parser("begin", help="reserve a run / начать запуск")
+    begin.add_argument("--minutes", type=int, default=60, help="1–60 min / 1–60 мин")
+    droplets.add_parser("status", help="show active run or {} / показать запуск или {}")
+    bind = droplets.add_parser("bind", help="record Droplet ID / сохранить ID сервера")
+    bind.add_argument("run_id")
+    bind.add_argument("id", type=int)
+    close = droplets.add_parser("close", allow_abbrev=False, help="track cleanup / отметить этап очистки")
+    close.add_argument("run_id")
+    result = close.add_mutually_exclusive_group(required=True)
+    result.add_argument("--pending", action="store_true", help="ready to delete / работа завершена, требуется удаление")
+    result.add_argument("--absent", type=int, metavar="ID", help="verified absent / проверено отсутствие")
+    result.add_argument("--not-created", action="store_true", help="creation ruled out / создание исключено")
+
     group_parsers[CommandGroup.SETUP].add_subparsers(dest="action").add_parser(SIGNING_SETUP)
     corpus = group_parsers[CommandGroup.FIXTURES].add_subparsers(dest="action").add_parser(CREATE_CORPUS)
     corpus.add_argument("output", type=Path)
@@ -111,6 +125,9 @@ def dispatch(runner, args):
     elif command == CommandGroup.CACHE:
         from . import cache
         return cache.run(runner, args.action)
+    elif command == CommandGroup.DROPLET:
+        from . import droplet
+        return droplet.run(runner, args)
     elif command == CommandGroup.SETUP:
         from . import macos
         return macos.setup_signing(runner)

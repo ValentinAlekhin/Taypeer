@@ -50,6 +50,7 @@ class CommandGroup(ValueEnum):
     BUILD = "build"
     RUN = "run"
     CACHE = "cache"
+    DROPLET = "droplet"
     SETUP = "setup"
     FIXTURES = "fixtures"
     SPIKE = "spike"
