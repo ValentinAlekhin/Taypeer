@@ -1,0 +1,3 @@
+interface:
+  display_name: "Taypeer Droplets"
+  short_description: "Временные Linux-серверы для проверок Taypeer"
