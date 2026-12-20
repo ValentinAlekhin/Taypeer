@@ -41,7 +41,7 @@ CLI без команды показывает справку. Глобальн�
 | Собрать и проверить Nix-пакет | `build linux`, `check linux-package [PATH]` |
 | Проверить Android | `android host`, `android test`, `android visual` |
 
-В [правилах работы](AGENTS.md#проверка) описано, когда нужен `check full`. В [CI](.github/workflows/ci.yml) он запускается
+В [правилах работы](AGENTS.md#проверки) описано, когда нужен `check full`. В [CI](.github/workflows/ci.yml) он запускается
 на macOS и Ubuntu. Nix-пакет и библиотека хранения Windows проверяются отдельно.
 [Документация проверок](docs/testing.md#общая-проверка-проекта) описывает
 состав наборов и границы нативной приёмки.
@@ -75,7 +75,7 @@ SDK/AVD, Gradle, основной `target/deps`, release, корпуса, про
 | Источник | Назначение |
 | --- | --- |
 | [Архитектура](docs/architecture.md) | Границы компонентов, хранение и обмен |
-| [AGENTS.md](AGENTS.md) | Общие правила работы |
+| [AGENTS.md](AGENTS.md) | Общие правила и инструкции по модулям |
 | [Спецификация](spec.md), [словарь](CONTEXT.md) | Требования и термины |
 | [Данные](docs/data-model.md), [совместимость](docs/compatibility.md) | Точные инженерные контракты |
 | [macOS UI и headless smoke](docs/demo.md) | Запуск, файловые сценарии и границы реализации |

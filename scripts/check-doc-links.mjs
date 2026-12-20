@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { globSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
@@ -63,11 +63,11 @@ export function createLinkChecker(root) {
 }
 
 export function checkDocumentation(root) {
-  const skills = readdirSync(path.join(root, '.agents/skills'), { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && existsSync(path.join(root, '.agents/skills', entry.name, 'SKILL.md')))
-    .map(entry => `.agents/skills/${entry.name}/SKILL.md`).sort();
+  const instructions = globSync('{apps,crates,scripts}/**/AGENTS.md', {
+    cwd: root, exclude: ['**/target/**', '**/build/**', '**/node_modules/**'],
+  }).sort();
   const documents = ['README.md', 'AGENTS.md', 'CONTEXT.md', 'spec.md', 'spikes/README.md',
-    ...skills,
+    ...instructions,
     ...readdirSync(path.join(root, 'docs')).filter(f => f.endsWith('.md')).sort().map(f => `docs/${f}`)];
   const checker = createLinkChecker(root);
   const errors = [];

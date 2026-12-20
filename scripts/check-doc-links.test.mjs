@@ -32,25 +32,28 @@ test('Broken files and anchors fail; encoded local paths work', () => {
   }
 });
 
-test('Documentation discovers direct skills in order and leaves archived reports out', () => {
+test('Documentation checks local instructions and skips outputs and archived reports', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'taypeer-docs-'));
   try {
-    for (const directory of ['spikes', 'docs/archive', '.agents/skills/z-last', '.agents/skills/a-first', '.agents/skills/without-skill']) {
+    for (const directory of ['spikes', 'docs/archive', 'apps/client/build', 'crates', 'scripts']) {
       mkdirSync(path.join(root, directory), { recursive: true });
     }
     for (const file of ['README.md', 'AGENTS.md', 'CONTEXT.md', 'spec.md', 'spikes/README.md', 'docs/z.md', 'docs/a.md']) {
       writeFileSync(path.join(root, file), '# Home\n');
     }
-    writeFileSync(path.join(root, '.agents/skills/a-first/SKILL.md'), '[Home](../../../README.md#home)\n');
-    writeFileSync(path.join(root, '.agents/skills/z-last/SKILL.md'), '[Broken](missing.md)\n');
     writeFileSync(path.join(root, 'docs/archive/old.md'), '[Archived](missing.md)\n');
     writeFileSync(path.join(root, 'spikes/old-report.md'), '[Archived](missing.md)\n');
+    writeFileSync(path.join(root, 'apps/client/build/AGENTS.md'), '[Generated](missing.md)\n');
+    writeFileSync(path.join(root, 'apps/client/AGENTS.md'), '[Broken](missing.md)\n');
+    writeFileSync(path.join(root, 'crates/AGENTS.md'), '[Home](../README.md)\n');
+    writeFileSync(path.join(root, 'scripts/AGENTS.md'), '[Home](../README.md)\n');
 
     const result = checkDocumentation(root);
     assert.deepEqual(result.documents, ['README.md', 'AGENTS.md', 'CONTEXT.md', 'spec.md', 'spikes/README.md',
-      '.agents/skills/a-first/SKILL.md', '.agents/skills/z-last/SKILL.md', 'docs/a.md', 'docs/z.md']);
+      path.join('apps', 'client', 'AGENTS.md'), path.join('crates', 'AGENTS.md'), path.join('scripts', 'AGENTS.md'),
+      'docs/a.md', 'docs/z.md']);
     assert.equal(result.errors.length, 1);
-    assert.match(result.errors[0], /^\.agents\/skills\/z-last\/SKILL\.md: invalid local reference missing\.md:/);
+    assert.match(result.errors[0], /^apps[\\/]client[\\/]AGENTS\.md: invalid local reference missing\.md:/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
