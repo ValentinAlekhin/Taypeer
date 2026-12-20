@@ -949,7 +949,7 @@ pub enum SyncPreviewCase {
     Receive,
 }
 #[cfg(feature = "component-rendering")]
-/// Mount product builders with public design data and inert actions.
+/// Mount product builders with public test data and inert actions.
 pub fn sync_preview(case: SyncPreviewCase, window: &mut Window, cx: &mut App) -> AnyView {
     struct Preview {
         case: SyncPreviewCase,
@@ -1026,10 +1026,8 @@ pub fn sync_preview(case: SyncPreviewCase, window: &mut Window, cx: &mut App) ->
             }
         }
     }
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../wireframes/assets/demo-invitation.json"
-    ))
-    .expect("bundled public invitation fixture");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("demo-invitation.json"))
+        .expect("bundled public invitation fixture");
     let fixture_code = fixture["code"]
         .as_str()
         .expect("public fixture code")

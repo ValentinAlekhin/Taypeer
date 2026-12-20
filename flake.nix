@@ -19,9 +19,9 @@
               name = builtins.baseNameOf path;
               relative = pkgs.lib.removePrefix (toString ./. + "/") path;
               top = builtins.head (pkgs.lib.splitString "/" relative);
-              buildSource = builtins.elem top [ "Cargo.toml" "Cargo.lock" "rust-toolchain.toml" ".cargo" "apps" "crates" "vendor" "resources" "wireframes" ];
+              buildSource = builtins.elem top [ "Cargo.toml" "Cargo.lock" "rust-toolchain.toml" ".cargo" "apps" "crates" "vendor" "resources" ];
             in (path == toString ./. || buildSource)
-              && !(builtins.elem name [ ".git" ".cache" ".agents" ".codex" "target" "ref" "node_modules" "artifacts" "result" ]);
+              && !(builtins.elem name [ ".git" ".cache" ".codex" "target" "ref" "node_modules" "artifacts" "result" ]);
         };
         cargoLock = { lockFile = ./Cargo.lock; allowBuiltinFetchGit = true; };
         nativeBuildInputs = with pkgs; [ pkg-config makeWrapper imagemagick ];
@@ -30,10 +30,11 @@
         # UI fixture workers and public demo credentials are gated by ui-test-support.
         doCheck = false;
         postInstall = ''
+          install -Dm644 ${./resources/lucide/LICENSE} $out/share/licenses/taypeer/LICENSE-LUCIDE.txt
           install -Dm644 ${./resources/fonts/inter/LICENSE.txt} $out/share/licenses/taypeer/LICENSE-INTER.txt
           install -Dm644 ${./nix/io.taypeer.Taypeer.desktop} $out/share/applications/io.taypeer.Taypeer.desktop
           mkdir -p $out/share/icons/hicolor/256x256/apps
-          magick ${./wireframes/assets/taypeer-app-icon-v1.png} -resize 256x256 $out/share/icons/hicolor/256x256/apps/io.taypeer.Taypeer.png
+          magick ${./resources/taypeer.png} -resize 256x256 $out/share/icons/hicolor/256x256/apps/io.taypeer.Taypeer.png
         '';
         postFixup = ''
           wrapProgram $out/bin/taypeer \

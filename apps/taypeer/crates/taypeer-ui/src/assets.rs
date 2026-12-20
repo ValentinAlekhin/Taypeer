@@ -21,30 +21,35 @@ impl AssetSource for ProductAssets {
     }
 }
 
-#[derive(serde::Deserialize)]
-struct ExtraIcon {
-    name: String,
-    paths: Vec<ExtraPath>,
-}
-#[derive(serde::Deserialize)]
-struct ExtraPath {
-    data: String,
-}
-
 fn ui_icon(name: &str) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]>>> {
-    use std::{borrow::Cow, collections::BTreeMap, sync::LazyLock};
-    static EXTRAS: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
-        let icons: Vec<ExtraIcon> = serde_json::from_str(include_str!(
-            "../../../../../wireframes/assets/lucide-extra.json"
-        ))
-        .expect("validated embedded Lucide paths");
-        icons.into_iter().map(|icon| {
-            let paths = icon.paths.iter().map(|path| format!("<path d=\"{}\"/>", path.data)).collect::<String>();
-            (icon.name.trim_start_matches("Icon / lucide:").to_owned(), format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{paths}</svg>"))
-        }).collect()
-    });
+    use std::borrow::Cow;
     // Action icons belong to presentation, independently of the entry-icon domain.
     let local = match name {
+        "dice-5" => Some(include_str!("../../../../../resources/ui-icons/dice-5.svg")),
+        "file-key-2" => Some(include_str!(
+            "../../../../../resources/ui-icons/file-key-2.svg"
+        )),
+        "folder-plus" => Some(include_str!(
+            "../../../../../resources/ui-icons/folder-plus.svg"
+        )),
+        "sliders-horizontal" => Some(include_str!(
+            "../../../../../resources/ui-icons/sliders-horizontal.svg"
+        )),
+        "file-plus-2" => Some(include_str!(
+            "../../../../../resources/ui-icons/file-plus-2.svg"
+        )),
+        "pencil" => Some(include_str!("../../../../../resources/ui-icons/pencil.svg")),
+        "arrow-up" => Some(include_str!(
+            "../../../../../resources/ui-icons/arrow-up.svg"
+        )),
+        "arrow-down" => Some(include_str!(
+            "../../../../../resources/ui-icons/arrow-down.svg"
+        )),
+        "chevrons-up-down" => Some(include_str!(
+            "../../../../../resources/ui-icons/chevrons-up-down.svg"
+        )),
+        "image" => Some(include_str!("../../../../../resources/ui-icons/image.svg")),
+        "link" => Some(include_str!("../../../../../resources/ui-icons/link.svg")),
         "download" => Some(include_str!("../../../../../resources/lucide/download.svg")),
         "fingerprint" => Some(include_str!(
             "../../../../../resources/lucide/fingerprint.svg"
@@ -59,9 +64,7 @@ fn ui_icon(name: &str) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]
         "lock" => Some(include_str!("../../../../../resources/lucide/lock.svg")),
         _ => None,
     };
-    let bytes = if let Some(svg) = EXTRAS.get(name) {
-        Some(Cow::Borrowed(svg.as_bytes()))
-    } else if let Some(svg) = local {
+    let bytes = if let Some(svg) = local {
         Some(Cow::Borrowed(svg.as_bytes()))
     } else if name == "x" {
         Some(Cow::Borrowed(br#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>"#.as_slice()))
@@ -71,7 +74,7 @@ fn ui_icon(name: &str) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]
             Err(_) => Assets.load(&format!("icons/{name}.svg"))?,
         }
     };
-    // A 2.1-unit stroke in the 24-unit viewBox renders at the mockups' 1.4 px at 16 px.
+    // A 2.1-unit stroke in the 24-unit viewBox renders at 1.4 px at 16 px.
     Ok(bytes.map(|bytes| {
         Cow::Owned(
             String::from_utf8_lossy(&bytes)
@@ -86,10 +89,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn icons_use_design_stroke() {
+    fn icons_use_consistent_stroke() {
         for name in [
             "key-round",
             "dice-5",
+            "file-plus-2",
             "image",
             "link",
             "download",

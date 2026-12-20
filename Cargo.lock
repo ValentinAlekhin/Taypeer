@@ -9246,8 +9246,6 @@ dependencies = [
  "gpui-kit",
  "image",
  "rust-i18n",
- "serde",
- "serde_json",
  "taypeer-core",
  "taypeer-desktop-platform",
  "taypeer-runtime",
