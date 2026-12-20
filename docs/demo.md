@@ -1,6 +1,6 @@
 # Режимы macOS-приложения
 
-Обычный запуск открывает [UI по макетам](macos-ui.md), подключённый к Rust runtime.
+Обычный запуск открывает [desktop UI](macos-ui.md), подключённый к Rust runtime.
 Создание и открытие используют настоящие экспериментальные `.taypeer`-файлы,
 мастер-пароль и отдельный процесс для каждой БД.
 
@@ -44,7 +44,7 @@ ZIP и `target/Taypeer-macos-arm64-rc.SHA256SUMS`. В ресурсах прил�
 `BUILD.txt` с исходным commit, признаком незакоммиченных правок и профилем сборки.
 Release-режим не добавляет Developer ID или нотарификацию.
 
-Сборка включает [иконку Taypeer](../wireframes/assets/taypeer-app-icon-v1.md)
+Сборка включает [иконку Taypeer](../resources/taypeer.png)
 и безоконный AppKit helper в `.app`. Производные файлы остаются в `target/`.
 Сборка требует macOS 15+ ARM64. Основной bundle и helper подписываются одним
 сертификатом с постоянными идентификаторами, затем подписи проверяются. Без
@@ -72,7 +72,7 @@ Release-режим не добавляет Developer ID или нотарифи�
 rtk proxy python3 scripts/dev.py check desktop --suite smoke
 ```
 
-Для общей интеграции по [правилам выбора наборов](../.agents/skills/taypeer-dev/SKILL.md)
+Для общей интеграции по [правилам выбора наборов](testing.md#общая-проверка-проекта)
 используется `rtk proxy python3 scripts/dev.py check full`.
 
 [Smoke](../apps/taypeer/src/smoke.rs) проверяет создание, редактирование,

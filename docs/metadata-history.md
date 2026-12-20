@@ -2,11 +2,9 @@
 
 Просмотр, сравнение и восстановление метаданных подключены к общему сервису,
 Native `metadataRevision` / `restoreGroupRevision` / `restoreDatabaseRevision`
-и Android `MetadataHistoryState` / `MetadataHistoryScreen`. Это состав кода,
-а не закрытая приёмка всех требований `spec.md` и `wireframes/COVERAGE.md`.
-Композиция использует Android `history`,
-`history-version` и `history-compare`; содержимое группы и БД остаётся
-метаданными своего объекта, а не полями искусственной записи.
+и Android `MetadataHistoryState` / `MetadataHistoryScreen`. Из списка истории
+можно открыть версию группы или БД и сравнить её метаданные с текущими.
+Статус приёмки Android приведён в [плане](roadmap.md#android-оставшиеся-проверки).
 
 ## Чтение и сравнение
 

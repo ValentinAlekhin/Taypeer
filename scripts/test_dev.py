@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from taypeer_dev import cli as dev, config, integrations, runner as execution
+from taypeer_dev import android, cli as dev, config, runner as execution
 
 
 class DevTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class DevTests(unittest.TestCase):
         with patch.object(execution.subprocess, "Popen", side_effect=AssertionError("spawned a process")), patch.object(
             execution.shutil, "which", side_effect=AssertionError("probed tools")
         ):
-            for args in ((), ("check",), ("build",), ("run",), ("cache",), ("design",), ("android",), ("ui",), ("setup",), ("fixtures",), ("spike",)):
+            for args in ((), ("check",), ("build",), ("run",), ("cache",), ("android",), ("setup",), ("fixtures",), ("spike",)):
                 with self.subTest(args=args):
                     status, output = self.invoke(*args)
                     self.assertEqual(status, 0)
@@ -32,7 +32,6 @@ class DevTests(unittest.TestCase):
             for args in (
                 ("check", "full"), ("build", "macos"), ("build", "linux"),
                 ("run", "macos"), ("run", "linux"), ("cache", "clean"),
-                ("design", "publish", "--document-id", "PUBLIC"),
                 ("android", "test", "--serial", "emulator-5554"),
                 ("build", "macos-icon"), ("setup", "macos-signing"),
                 ("fixtures", "create-corpus", "PUBLIC-corpus"),
@@ -69,7 +68,6 @@ class DevTests(unittest.TestCase):
         if sys.platform in ("darwin", "linux"):
             self.assertIn("--features ui-test-support --test ui --locked -- --test-threads=1", output)
         self.assertNotIn("qa.py", output)
-        self.assertNotIn("design.py", output)
         self.assertNotIn(".sh", output)
 
     def test_macos_release_selects_the_signed_release_bundle(self):
@@ -94,17 +92,34 @@ class DevTests(unittest.TestCase):
         for command in ("build-native", "check-host", "doctor", "host", "test", "visual"):
             self.assertIn(command, output.getvalue())
 
-    def test_forwarding_preserves_owner_help_options_and_arguments(self):
-        with patch.object(integrations, "run_owner", return_value=0) as run:
-            for args, owner, tail in (
-                (["design", "verify", "--help"], "design", ["verify", "--help"]),
-                (["android", "test", "--serial", "emulator-5554", "--suite", "network"], "android", ["test", "--serial", "emulator-5554", "--suite", "network"]),
-                (["ui", "compare", "--case", "entry-row-title-rest"], "ui", ["--case", "entry-row-title-rest"]),
-            ):
-                with self.subTest(args=args):
-                    self.assertEqual(self.invoke(*args)[0], 0)
-                    self.assertEqual(run.call_args.args[1:], (owner, tail))
-                    self.assertEqual(run.call_args.args[0].root, config.ROOT)
+    def test_android_qa_preserves_arguments_and_exit_code(self):
+        original_argv = sys.argv
+        original_directory = Path.cwd()
+        arguments = ["test", "--serial", "PUBLIC profile;$(literal)", "--suite", "network"]
+        with patch.object(android, "_load_script") as load:
+            self.assertEqual(self.invoke("--dry-run", "android", *arguments)[0], 0)
+            load.assert_not_called()
+            load.return_value.main.return_value = 7
+            self.assertEqual(self.invoke("android", *arguments)[0], 7)
+            load.assert_called_once_with(config.ROOT / android.ANDROID_PROJECT / "qa.py")
+            load.return_value.main.assert_called_once_with(arguments, prog=f"{sys.argv[0]} android")
+        self.assertIs(sys.argv, original_argv)
+        self.assertEqual(Path.cwd(), original_directory)
+
+    def test_android_qa_parser_exit_codes_and_message_are_preserved(self):
+        with patch.object(android, "_load_script") as load:
+            for code, expected in ((None, 0), (0, 0), (2, 2), ("PUBLIC QA error", 1)):
+                with self.subTest(code=code):
+                    load.return_value.main.side_effect = SystemExit(code)
+                    status, output = self.invoke("android", "test", "--help")
+                    self.assertEqual(status, expected)
+                    if isinstance(code, str):
+                        self.assertIn(code, output)
+
+    def test_android_qa_help_includes_the_complete_cli_namespace(self):
+        status, output = self.invoke("android", "test", "--help")
+        self.assertEqual(status, 0)
+        self.assertIn(f"usage: {sys.argv[0]} android test", output)
 
     def test_child_failure_signal_and_interrupt_are_reported(self):
         with patch.object(execution.Runner, "run") as run:

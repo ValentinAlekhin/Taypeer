@@ -4,8 +4,7 @@
 принадлежат `spec.md`, формат и KDF — `storage.md`, полномочия и надёжность
 сохранения — общим managed-сервисам. Результаты проверок и открытые условия
 Android-приёмки фиксируются отдельно в [Android README](../apps/taypeer-android/README.md)
-и [testing.md](testing.md). Композиция берётся из актуальных `Android / form/protection` и
-`Android / form/limits` в `wireframes/taypeer.fig`.
+и [testing.md](testing.md).
 
 ## Чтение
 
@@ -112,7 +111,8 @@ busy, retry, возможность исправления и отсутстви
   исправление подтверждает одну смену политики, quotas не вызывают KDF rotation;
 - lost ACK и postpublication uncertainty повторяют прежнюю квитанцию; поздний
   preview/ACK после новой цели, route, lock или смены БД не заменяет UI;
-- отдельные Protection/Limits builders совпадают с FIG во всех шести профилях.
+- во всех шести визуальных профилях на экранах защиты и лимитов видны
+  значения и единицы измерения, а действия доступны при прокрутке.
 
 Команды находятся в [Android QA runbook](android-testing.md), результаты
 конкретных APK — в [testing.md](testing.md). Контракт не заменяет эти

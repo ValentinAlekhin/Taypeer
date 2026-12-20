@@ -383,7 +383,7 @@ pub fn icon_picker_preview(window: &mut Window, cx: &mut App) -> AnyView {
 }
 
 #[cfg(feature = "component-rendering")]
-/// One real catalogue cell matching the uniquely named saved FIG option.
+/// Render a selected catalogue cell.
 pub fn icon_option_preview(_: &mut Window, cx: &mut App) -> AnyView {
     struct Preview;
     impl Render for Preview {

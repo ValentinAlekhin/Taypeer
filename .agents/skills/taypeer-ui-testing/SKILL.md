@@ -1,6 +1,6 @@
 ---
 name: taypeer-ui-testing
-description: Verify Taypeer desktop component appearance against OpenPencil with isolated GPUI captures, and UI behavior with real AppView/runtime Rust scenarios. Use for visual changes and UI regressions; native integration requires device checks.
+description: Verify Taypeer desktop component appearance with isolated GPUI captures before and after changes, and UI behavior with real AppView/runtime Rust scenarios. Use for visual changes and UI regressions; native integration requires device checks.
 ---
 
 # Taypeer UI testing
@@ -12,41 +12,9 @@ for commands, supported configurations and remaining acceptance gaps, then inspe
 
 ## Component appearance
 
-For visual iteration, run the [bundled comparison script](scripts/compare-components.py)
-from the repository root, respecting its RTK instructions:
-
-```sh
-python3 .agents/skills/taypeer-ui-testing/scripts/compare-components.py --list
-python3 .agents/skills/taypeer-ui-testing/scripts/compare-components.py --case entry-row-title-rest
-```
-
-Pixel-perfect matching is not required. Follow the mockup's composition, spacing,
-sizing, alignment, typography hierarchy, color roles and control states. Small
-antialiasing and rasterization differences are acceptable; systematic spacing or
-alignment drift is not a renderer artifact.
-
-Open `artifacts/component-checks/<case>/layout.png` first and read the logical-pixel
-geometry deltas in `report.json`, then inspect `comparison.png` for typography,
-colors and state paint. The technical capture margin is not layout padding;
-text-area bounds are not tight glyph bounds. Additional or missing actions are
-reported separately. Metrics alone do not explain the cause. After a relevant fix,
-rerun the same case and inspect its new image. Output is agent diagnostics, not
-a product screen or evidence of matching design acceptance.
-
-The [catalog](../../../apps/taypeer/tests/components/cases.json)
-covers fields at rest and focus, complete editor title/URL rows and retained panels from feature owners. Use a full row
-for parent spacing and action placement; bare field cases measure only the field's
-internal layout. Add a retained preview using the real product builder and a
-uniquely named FIG target when another component is needed;
-do not reproduce its paint in the test. An absent or ambiguous reference is an error.
-Preserve capture scale, padding and reference geometry; do not resize screenshots,
-mask mismatches or change the design to make a comparison pass.
-
-The comparison is informational by default; zero pixel difference is not the
-acceptance criterion. Use an explicit pixel tolerance and changed-pixel threshold
-when a task defines one. macOS Metal, OpenPencil CLI 0.14.0
-and Pillow are required; commands, supported references and render-only variants
-are in [testing](../../../docs/testing.md#изолированный-рендер-компонентов).
+Compare captures of the same state before and after a change.
+Use [the GPUI renderer](../../../docs/testing.md#изолированный-рендер-компонентов)
+with the same locale, font size, viewport and theme on macOS with Metal.
 
 ## Behavioral scenarios
 

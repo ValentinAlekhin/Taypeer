@@ -18,9 +18,7 @@ GROUP_HELP = {
     "build": "build the desktop application or platform package",
     "run": "run the desktop application or platform package",
     "cache": "report or maintain disposable build caches",
-    "design": "design build/verify/export/publish/status via its Python API",
     "android": "Android builds, explicit device QA and visual checks",
-    "ui": "component appearance comparison with FIG",
     "setup": "explicit one-time platform setup",
     "fixtures": "explicit PUBLIC fixture generation",
     "spike": "isolated research builds; separate workspaces and evidence",
@@ -39,5 +37,5 @@ CHECK_HELP = {
     "fuzz": "fuzz workspace fmt/Clippy/corpus smoke",
     "linux-package": "production Nix package entry points and worker",
     "power-cut": "explicit Linux/root ext4 ACK replay stand",
-    "full": "common CI gate including release; Android/FIG/native QA remain separate",
+    "full": "common CI gate including release; Android and native QA remain separate",
 }

@@ -71,7 +71,7 @@ internal fun PolicySettingsScreen(state: PolicyState, databaseName: String?) {
     }
 }
 
-/** Same product builder used by the FIG fixtures, with actual numeric views. */
+/** Visual tests use this builder with actual numeric views. */
 @Composable
 internal fun ProtectionContent(details: PolicyDetailsView, target: UInt, preview: CalibrationView?,
     calibrating: Boolean, editable: Boolean, databaseName: String?, managing: Boolean, selectTarget: (UInt) -> Unit, calibrate: () -> Unit) {

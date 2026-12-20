@@ -19,7 +19,6 @@ ANDROID_HOST_CHECK = "check-host"
 ANDROID_QA_ACTIONS = ("doctor", "host", "test", "visual")
 SIGNING_SETUP = "macos-signing"
 CREATE_CORPUS = "create-corpus"
-COMPARE = "compare"
 SPIKE_GPUI = "gpui-android"
 SPIKE_COMPOSE = "android-compose"
 SPIKE_SYNC = "encrypted-sync"
@@ -79,7 +78,6 @@ def make_parser():
     host.add_argument("arguments", nargs=argparse.REMAINDER, help=messages.GRADLE_ARGS_HELP)
     for name in ANDROID_QA_ACTIONS:
         actions.add_parser(name, add_help=False)
-    group_parsers[CommandGroup.UI].add_subparsers(dest="action").add_parser(COMPARE, add_help=False)
     group_parsers[CommandGroup.SETUP].add_subparsers(dest="action").add_parser(SIGNING_SETUP)
     corpus = group_parsers[CommandGroup.FIXTURES].add_subparsers(dest="action").add_parser(CREATE_CORPUS)
     corpus.add_argument("output", type=Path)
@@ -92,16 +90,6 @@ def make_parser():
         if name == SPIKE_COMPOSE:
             item.add_argument("arguments", nargs=argparse.REMAINDER, help=messages.GRADLE_ARGS_HELP)
     return parser
-
-
-def owner_request(argv):
-    if len(argv) > 1 and argv[0] == CommandGroup.DESIGN:
-        return "design", tail_arguments(argv[1:])
-    if len(argv) > 1 and argv[0] == CommandGroup.ANDROID and argv[1] in ANDROID_QA_ACTIONS:
-        return "android", tail_arguments(argv[1:])
-    if argv[:2] == [CommandGroup.UI, COMPARE]:
-        return "ui", tail_arguments(argv[2:]) or ["--help"]
-    return None
 
 
 def dispatch(runner, args):
@@ -177,15 +165,15 @@ def main(argv=None):
     parser = make_parser()
     argv = list(sys.argv[1:] if argv is None else argv)
     dry_run = argv[:1] == [DRY_RUN_FLAG]
-    request = owner_request(argv[1:] if dry_run else argv)
+    command = argv[1:] if dry_run else argv
     try:
         with interruption_signals():
-            if request:
-                from . import integrations
+            if len(command) > 1 and command[0] == CommandGroup.ANDROID and command[1] in ANDROID_QA_ACTIONS:
+                from . import android
                 runner = Runner(dry_run=dry_run)
                 if dry_run:
                     runner.note(messages.WORKING_DIRECTORY.format(root=runner.root))
-                return integrations.run_owner(runner, *request)
+                return android.run_qa(runner, command[1:])
             args = parser.parse_args(argv)
             selected = getattr(args, "profile", getattr(args, "target", getattr(args, "action", None)))
             if args.command is None or selected is None:

@@ -178,7 +178,7 @@ fn render<'a>(
     // Allocate whole device pixels at the native 2× scale. Product layout
     // retains its original logical width; only unused capture space is rounded.
     let width = ((logical_width + f32::from(CAPTURE_PADDING) * 2.) * 2.).ceil() / 2.;
-    // Height is not constrained to the mockup. Measure the retained layout in a
+    // Measure the retained layout in a
     // roomy viewport, then crop only unused viewport space, preserving overflow.
     let height = ((case.height as f32 * factor + 8.).max(1024.) * 2.).ceil() / 2.;
     let mut retained_input = None;

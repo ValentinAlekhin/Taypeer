@@ -25,7 +25,7 @@ internal fun RecoveryScreen(state: RecoveryState, deviceName: String?, restart: 
         fresh = { state.newOperationRequested()?.let(restart) })
 }
 
-/** The saved FIG form, also used by public visual fixtures. Rust validates exact input. */
+/** Rust validates the exact input provided by this form. */
 @Composable
 internal fun RecoveryForm(name: String, password: String, repeated: String, busy: Boolean, frozen: Boolean,
     failure: RecoveryFailure?, deviceName: String?, updateName: (String) -> Unit, updatePassword: (String) -> Unit,

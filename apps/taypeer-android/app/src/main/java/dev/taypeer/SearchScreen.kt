@@ -29,7 +29,7 @@ internal fun SearchScopeControl(scope: SearchScope, currentName: String?, choose
     }
 }
 
-/** The same real builder is used by the product and FIG surface fixtures. */
+/** Visual tests use this same product builder. */
 @Composable
 internal fun SearchContent(query: String, scope: SearchScope, currentName: String?, rows: List<SearchResultRow>,
     busy: Boolean, failed: Boolean, update: (String) -> Unit, chooseScope: () -> Unit,

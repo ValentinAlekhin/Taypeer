@@ -80,8 +80,7 @@ class BuildCacheTests(unittest.TestCase):
     def test_process_guard_covers_dev_workflows_between_child_processes(self):
         commands = (
             "check full", "check rust --package taypeer", "build desktop", "run desktop -- --help",
-            "design build", "design verify", "design export", "design publish",
-            "android host", "android test --suite network", "android visual", "ui compare",
+            "android host", "android test --suite network", "android visual",
             "android check-host", "android build-native debug", "setup macos-signing",
             "fixtures create-corpus /tmp/new-public", "check power-cut --helper /tmp/helper --log-writes-source /tmp/source",
             "spike gpui-android build", "spike android-compose build", "spike encrypted-sync build-android",
@@ -95,7 +94,7 @@ class BuildCacheTests(unittest.TestCase):
         commands = (
             "", "--help", "check", "build", "run", "check rust --help", "android test -h",
             "--dry-run check full", "--dry-run build desktop", "cache clean", "cache report", "cache check",
-            "design status", "android doctor", "ui compare --list",
+            "android doctor",
             "spike", "spike gpui-android", "spike android-compose build --help",
             "spike encrypted-sync --help", "fixtures create-corpus --help", "android check-host --help",
         )

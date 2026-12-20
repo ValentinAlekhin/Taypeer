@@ -30,7 +30,7 @@ internal class GroupFaviconsState(
     val editable get() = !busy && !started
     val retryable get() = rows.any { it.state == GroupFaviconState.FAILED || it.state == GroupFaviconState.UNCERTAIN || it.state == GroupFaviconState.READY }
 
-    /** Merely opening the FIG form performs no Native preparation or network acquisition. */
+    /** Opening the form performs no Native preparation or network acquisition. */
     fun open(value: GroupRow) {
         reset()
         val source = binding() ?: return

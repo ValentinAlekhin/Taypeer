@@ -4,7 +4,6 @@
 Android 12+ ARM64 и Linux x86_64 (NixOS/niri/Wayland). [Продуктовые требования](spec.md).
 
 Название продукта — **Taypeer**, расширение БД — `.taypeer`.
-Корневая папка локального проекта и папка `wireframes/` не переименованы.
 Исторические отчёты и доказательства в `spikes/` сохраняют прежнее имя;
 байтовые метки исследовательского криптопротокола не меняются при ребрендинге.
 
@@ -18,53 +17,34 @@ Android 12+ ARM64 и Linux x86_64 (NixOS/niri/Wayland). [Продуктовые 
 
 ## Начать разработку
 
-Нужны Rust через rustup и pnpm **10.17.1**. `rust-toolchain.toml` выбирает
-проверенный в macOS-стенде Rust **1.97.1** с rustfmt и Clippy.
-pnpm устанавливает проектный Node.js **22.22.3** по lockfile.
-Команда разработки использует Python 3.9+ и его стандартную библиотеку.
-Сценарные тесты дочерних процессов также используют stdlib и только публичные
-искусственные данные; дополнительные требования специализированных workflows
-описаны в их runbooks.
+Установи Python 3.9+ и Rust через rustup. [rust-toolchain.toml](rust-toolchain.toml)
+выбирает Rust **1.97.1** с rustfmt и Clippy. Для проверки ссылок в Markdown
+нужен pnpm **10.17.1**, он установит проектный Node.js **22.22.3**.
 
 ```sh
-pnpm install --frozen-lockfile
 python3 scripts/dev.py run desktop
 python3 scripts/dev.py check rust --package taypeer-core
+pnpm install --frozen-lockfile
+python3 scripts/dev.py check docs
 ```
 
-На машине владельца используй `rtk proxy python3 scripts/dev.py …`.
-CLI без команды показывает справку; глобальный
-`--dry-run` перед командой печатает её шаги без выполнения.
+CLI без команды показывает справку. Глобальный `--dry-run` печатает шаги
+без выполнения. На машине владельца используй `rtk proxy python3 scripts/dev.py …`.
 
-Проверку выбирают явно: `check docs`, `check tools`, `check rust`,
-`check desktop`, `check fuzz` или `check linux-package [PATH]`. У Rust можно
-повторять `--package NAME`, у desktop выбирать `--suite components`, `appview`
-или `smoke`. Документация и макеты не требуют полного Rust-прогона.
-Правила выбора — в [taypeer-dev](.agents/skills/taypeer-dev/SKILL.md),
-состав наборов — в [документации проверок](docs/testing.md#общая-проверка-проекта).
+| Задача | Команда после `python3 scripts/dev.py` |
+| --- | --- |
+| Проверить документацию или инструменты | `check docs`, `check tools` |
+| Проверить Rust или корпус fuzz | `check rust [--package NAME]`, `check fuzz` |
+| Проверить desktop | `check desktop` или отдельный `--suite components`, `appview`, `smoke` |
+| Собрать или запустить desktop | `build desktop [--release]`, `run desktop -- ARGS` |
+| Собрать подписанный macOS bundle | `build macos [--release]` |
+| Собрать и проверить Nix-пакет | `build linux`, `check linux-package [PATH]` |
+| Проверить Android | `android host`, `android test`, `android visual` |
 
-`check full` нужен для CI, общих зависимостей, toolchain, межкомпонентных
-Rust-контрактов и исполняемого инструментария разработки. Он проверяет
-ссылки, инструменты, Rustdoc, сборку, поведенческие тесты Rust, desktop
-AppView-сценарии на macOS/Linux и конечный `--smoke-test` без открытия окна.
-После загрузки зависимостей явный офлайн-режим Rust:
-`CARGO_NET_OFFLINE=true python3 scripts/dev.py check full`.
-[CI](.github/workflows/ci.yml) настроен на macOS и Ubuntu,
-production Nix-пакет и Windows storage job.
-Нативная приёмка платформ и проверки безопасности учитываются
-[отдельно](docs/testing.md).
-
-Сборка и запуск: `build desktop [--release]`, `run desktop -- ARGS`,
-`build macos [--release]` / `run macos` для подписанного bundle и
-`build linux` / `run linux` для Nix. Группы `design`, `android` и
-`ui compare` вызывают Python API специализированных инструментов;
-их требования и проверки сохранены. `scripts/dev.py` — точка входа, логика
-проверок, упаковки, кэшей и платформенных сборок находится в
-[`scripts/taypeer_dev/`](scripts/taypeer_dev/). Shell-скрипты проекта заменены
-Python-модулями; штатные Gradle wrappers сохранены.
-CLI не устанавливает зависимости автоматически. Подготовка локальной подписи —
-`setup macos-signing`, PUBLIC corpus — `fixtures create-corpus OUTPUT`;
-привилегированный Linux replay — отдельный `check power-cut`.
+В [правилах работы](AGENTS.md#проверка) описано, когда нужен `check full`. В [CI](.github/workflows/ci.yml) он запускается
+на macOS и Ubuntu. Nix-пакет и библиотека хранения Windows проверяются отдельно.
+[Документация проверок](docs/testing.md#общая-проверка-проекта) описывает
+состав наборов и границы нативной приёмки.
 
 ## Кэши сборки
 
@@ -95,14 +75,12 @@ SDK/AVD, Gradle, основной `target/deps`, release, корпуса, про
 | Источник | Назначение |
 | --- | --- |
 | [Архитектура](docs/architecture.md) | Границы компонентов, хранение и обмен |
-| [Скилл Rust](.agents/skills/taypeer-rust/SKILL.md) | Обязательные правила работы, декомпозиция, идиомы Rust и критерии ревью |
-| [Команда разработки](.agents/skills/taypeer-dev/SKILL.md) | Выбор проверок, сборка, запуск и специализированные workflows |
+| [AGENTS.md](AGENTS.md) | Общие правила работы |
 | [Спецификация](spec.md), [словарь](CONTEXT.md) | Требования и термины |
 | [Данные](docs/data-model.md), [совместимость](docs/compatibility.md) | Точные инженерные контракты |
 | [macOS UI и headless smoke](docs/demo.md) | Запуск, файловые сценарии и границы реализации |
 | [Roadmap](docs/roadmap.md), [проверки](docs/testing.md) | Следующие работы и способы приёмки |
 | [Исследования](spikes/README.md), [референсы](docs/references.md) | Решения, доказательства и ревизии |
-| [Wireframes](wireframes/README.md) | Макеты и правила композиции UI |
 | [Fixtures](tests/fixtures/README.md) | Искусственные тестовые данные |
 
 `ref/` исключён из Git и не нужен для сборки. Временные БД и ключи хранятся

@@ -31,7 +31,7 @@ internal fun rememberCiphertextCopyPicker(state: CiphertextCopyState): () -> Uni
     }
 }
 
-/** The FIG copy panel contains no document fields or editable internal path. */
+/** The copy panel contains no document fields or editable internal path. */
 @Composable
 internal fun CiphertextCopyScreen(state: CiphertextCopyState, choose: () -> Unit) {
     BackHandler(onBack = state::cancel)

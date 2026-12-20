@@ -3,10 +3,9 @@
 Двусторонний сценарий реализован общим runtime owner, Native Android bridge и
 Compose `ManagementState` / `ManagementScreen`. Это контракт с отдельно
 указанными доказательствами; приёмка Android UI остаётся отдельной.
-Само наличие `ConsentManagement` и `TransferManagement`
-не подтверждает сетевой сценарий.
-Требования принадлежат [spec.md](../spec.md#синхронизация-и-доверенные-устройства), композиция —
-[wireframes](../wireframes/README.md). Восстановление нового доверенного набора
+Для проверки сетевого сценария нужны оба устройства.
+[Требования к синхронизации](../spec.md#синхронизация-и-доверенные-устройства)
+описаны в спецификации. Восстановление нового доверенного набора
 имеет отдельный [контракт](runtime.md#восстановление-управления-на-android).
 
 ## Основа и границы
@@ -191,16 +190,9 @@ Lock, фон, закрытие worker и смена поколения неме�
 | Native `document/management.rs`, Host bridge | DocumentSession: `proposeManagement(recipient, operation)`, `acceptManagement(intent)`, `rejectManagement(intent)`; Host: `managementHandoffs(database)`, `retryManagement(intent)`, явный `managementStatus(intent)`. Host retry продолжает committed delivery без worker, а до commit требует зарегистрированную текущую OPEN-capability и иначе возвращает NeedsUnlock. Typed `ManagementPeerStatusView` отделяет durable phase от fresh Locked/PendingApply/Ready; подпись consent и произвольные author commands не экспортируются Kotlin. |
 | Kotlin state/Compose | Удержать immutable запрос и UI generation; показать actual role/phase, явный recipient prompt и direct retry. Не делать сетевой запрос при композиции, не назначать роль по exchange label и не терять запрос при закрытии маршрута. Строки en/ru. |
 
-Для Android это сохранённые маршруты в [taypeer.fig](../wireframes/taypeer.fig),
-проверенные по индексу FIG; генератор находится в `wireframes/source/android.js`:
-
-| Board | Saved node ID | Назначение |
-| --- | --- | --- |
-| `Android / device-menu` | `0:7756` | Действие на выбранном допущенном устройстве. |
-| `Android form / transfer-control` | `0:6783` | Выбор получателя и явное исходное подтверждение. |
-| `Android form / accept-control` | `0:6811` | Явное решение получателя. |
-
-Кнопка получателя «Принять» не означает, что его роль уже применена. Состояние
+Управляющий выбирает допущенное устройство в списке и подтверждает передачу.
+Получатель явно принимает или отклоняет предложение. Кнопка «Принять»
+не означает, что новая роль уже применена. Состояние
 «В сети · разблокирован» выводится только из свежего проверенного readiness;
 устаревшее наблюдение становится неизвестным/недоступным. Скрытие формы возможно,
 но не считается отменой уже опубликованного шага. Recovery-маршрут отдельный.

@@ -16,9 +16,9 @@ APK устанавливается с сохранением тестового 
 [Android README](../apps/taypeer-android/README.md#сборка).
 
 ```sh
-rtk proxy python3 -m pip install -r apps/taypeer-android/requirements-qa.txt
-rtk proxy python3 apps/taypeer-android/qa.py doctor
-rtk proxy python3 apps/taypeer-android/qa.py host
+python3 -m pip install -r apps/taypeer-android/requirements-qa.txt
+python3 scripts/dev.py android doctor
+python3 scripts/dev.py android host
 ```
 
 `doctor` читает serial, API, ABI, page size, fingerprint и геометрию AVD.
@@ -38,13 +38,13 @@ SDK по умолчанию — `apps/taypeer-android/.tools/android-sdk`, AVD �
 Полный набор на уже запущенных ARM64 Android 12+:
 
 ```sh
-rtk proxy python3 apps/taypeer-android/qa.py test --serial emulator-5554 --serial emulator-5556 --serial emulator-5558 --authorize-public-biometry
+python3 scripts/dev.py android test --serial emulator-5554 --serial emulator-5556 --serial emulator-5558 --authorize-public-biometry
 ```
 
 Либо runner сам запускает и завершает AVD:
 
 ```sh
-rtk proxy python3 apps/taypeer-android/qa.py test --avd taypeer-api31 --avd taypeer-api36 --avd taypeer-api36-16k --authorize-public-biometry
+python3 scripts/dev.py android test --avd taypeer-api31 --avd taypeer-api36 --avd taypeer-api36-16k --authorize-public-biometry
 ```
 
 Это локальные имена подготовленных AVD. На новой машине создаются ARM64
@@ -57,11 +57,11 @@ rtk proxy python3 apps/taypeer-android/qa.py test --avd taypeer-api31 --avd tayp
 Для целевой проверки:
 
 ```sh
-rtk proxy python3 apps/taypeer-android/qa.py test --skip-build --serial emulator-5554 --suite ui
-rtk proxy python3 apps/taypeer-android/qa.py test --skip-build --serial emulator-5558 --suite network
-rtk proxy python3 apps/taypeer-android/qa.py test --skip-build --serial emulator-5558 --suite platform
-rtk proxy python3 apps/taypeer-android/qa.py test --skip-build --serial emulator-5558 --suite camera-denied
-rtk proxy python3 apps/taypeer-android/qa.py test --skip-build --serial emulator-5554 --test-class dev.taypeer.DocumentUiTest
+python3 scripts/dev.py android test --skip-build --serial emulator-5554 --suite ui
+python3 scripts/dev.py android test --skip-build --serial emulator-5558 --suite network
+python3 scripts/dev.py android test --skip-build --serial emulator-5558 --suite platform
+python3 scripts/dev.py android test --skip-build --serial emulator-5558 --suite camera-denied
+python3 scripts/dev.py android test --skip-build --serial emulator-5554 --test-class dev.taypeer.DocumentUiTest
 ```
 
 | Набор | Состав |
@@ -84,7 +84,7 @@ Driver читает только fixed PUBLIC marker своего APK и отп�
 дают FAIL отдельной стадии, даже если остальные тесты прошли.
 
 ```sh
-rtk proxy python3 apps/taypeer-android/qa.py test --skip-build --serial emulator-5554 --suite biometry --authorize-public-biometry
+python3 scripts/dev.py android test --skip-build --serial emulator-5554 --suite biometry --authorize-public-biometry
 ```
 
 На API31 `locksettings get-disabled` требует аутентификацию, когда PUBLIC PIN
@@ -185,8 +185,8 @@ ciphertext/history, неизвестная версия и отозванная 
 ## Визуальная матрица и regression baseline
 
 ```sh
-rtk proxy python3 apps/taypeer-android/qa.py visual --skip-build --serial emulator-5558
-rtk proxy python3 apps/taypeer-android/qa.py visual --skip-build --serial emulator-5558 --case ru-light-small --case ru-dark-font200
+python3 scripts/dev.py android visual --skip-build --serial emulator-5558
+python3 scripts/dev.py android visual --skip-build --serial emulator-5558 --case ru-light-small --case ru-dark-font200
 ```
 
 | Профиль | Язык / тема / шрифт | Телефон, dp | PNG контента, px |
@@ -198,31 +198,33 @@ rtk proxy python3 apps/taypeer-android/qa.py visual --skip-build --serial emulat
 | `ru-dark-landscape` | ru / dark / 100% | 844 × 390 | 844 × 334 |
 | `ru-dark-font200` | ru / dark / 200% | 390 × 844 | 390 × 788 |
 
-Статус 32 dp и navigation 24 dp исключены, как отдельные области FIG.
-В screenshot один dp соответствует одному px. Размеры явно передаются Compose
+За пределами области контента остаются 32 dp строки состояния и 24 dp панели навигации.
+На снимке один dp соответствует одному px. Размеры явно передаются Compose
 и проверяются у каждого PNG: фиксированный viewport не сможет выдать успешную
 матрицу разных телефонов. `wm size/density` восстанавливаются при ошибке.
 Язык/тема/font scale передаются harness без глобальной смены настроек Android.
 
-После просмотра PNG и сверки с FIG конкретный device/image profile может стать
-reviewed baseline. Runner не принимает новый baseline автоматически:
+Для сравнения до и после правки используйте одинаковый образ эмулятора и
+одинаковые профили. До правки сохраните PNG в новом каталоге и проверьте их
+по [требованиям](../spec.md#навигация-на-android). После правки передайте
+каталог устройства из первого запуска как `--baseline`.
+Обе команды без `--skip-build` собирают APK перед съёмкой.
 
 ```sh
-rtk proxy python3 apps/taypeer-android/qa.py visual --skip-build --serial emulator-5558 --baseline tests/fixtures/android-ui/api36-16k
+python3 scripts/dev.py android visual --serial emulator-5558 --case ru-light-small --output artifacts/android/before
+# После изменения UI
+python3 scripts/dev.py android visual --serial emulator-5558 --case ru-light-small --baseline artifacts/android/before/emulator-5558
 ```
 
-Baseline directory содержит `environment.json`, по каталогу на каждый case,
-`capture.json` и PNG. API/ABI/page size/fingerprint и параметры capture должны
+В каталоге эталона находятся `environment.json` и папки отдельных сценариев
+с `capture.json` и PNG. API/ABI/page size/fingerprint и параметры съёмки должны
 совпасть. По умолчанию допускается нулевая разница. `--pixel-tolerance 1`
 допускает разницу канала до 1 из 255; `--max-difference 0.001` — до 0,1%
-изменённых пикселей. Любая толерантность требует проверки конкретного renderer;
-это не порог соответствия FIG. Drift даёт `comparison.json`, `*-diff.png`
-и ненулевой exit code. Для нового baseline сначала просматриваются PNG, затем
-явно копируются только synthetic PNG и capture/environment manifests.
-
-Источник композиции — [Android QA макетов](../wireframes/ANDROID-QA.md)
-и [основной FIG](../wireframes/taypeer.fig). Pixel regression приложения
-и визуальная сверка с FIG — разные проверки, поскольку шрифты/rasterizer различаются.
+изменённых пикселей. Допуски выбирают по измеренному разбросу рендеринга.
+При превышении допуска runner пишет `comparison.json` и `*-diff.png`
+и возвращает ненулевой код. Проверьте причины отличий, особенно обрезание текста и доступность
+действий при большом шрифте. Эталон обновляют вручную после просмотра PNG,
+копируя только снимки искусственных данных и файлы `capture.json` и `environment.json`.
 
 ## Доказательства и границы
 
@@ -236,7 +238,7 @@ PNG/capture profiles, relay log и optional pixel diffs.
 Проверка утилиты без SDK/эмулятора входит в `android check-host`:
 
 ```sh
-rtk proxy python3 -m unittest discover -s apps/taypeer-android -p test_qa.py
+python3 -m unittest discover -s apps/taypeer-android -p test_qa.py
 ```
 
 `android check-host` и `qa.py` используют одинаковый `ANDROID_USER_HOME` (по умолчанию
@@ -250,7 +252,7 @@ rtk proxy python3 -m unittest discover -s apps/taypeer-android -p test_qa.py
 coverage configuration:
 
 ```sh
-rtk proxy python3 apps/taypeer-android/qa.py test --coverage --serial emulator-5556 --suite full --authorize-public-biometry
+python3 scripts/dev.py android test --coverage --serial emulator-5556 --suite full --authorize-public-biometry
 ```
 
 HTML/XML сохраняются в `artifacts/android/<UTC>/coverage/`. Runner забирает только

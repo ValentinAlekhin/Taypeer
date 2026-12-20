@@ -1,6 +1,6 @@
 ---
 name: taypeer-android-testing
-description: Build and verify Taypeer Android UI, camera and network behavior on explicit ARM64 emulators, capture screen variants and compare reviewed visual baselines. Use for Android regressions and parity with Taypeer mockups; physical hardware acceptance remains separate.
+description: Build and verify Taypeer Android UI, camera and network behavior on explicit ARM64 emulators, capture screen variants and compare reviewed visual baselines. Use for Android regressions; physical hardware acceptance remains separate.
 ---
 
 # Taypeer Android testing
@@ -8,7 +8,7 @@ description: Build and verify Taypeer Android UI, camera and network behavior on
 Use `apps/taypeer-android/qa.py`; do not reconstruct SDK paths, APK installation,
 instrumentation parsing or local TLS setup in ad-hoc commands. Read
 [the runbook](../../../docs/android-testing.md) for suites, matrix and evidence.
-Product requirements and composition remain in `spec.md` and `wireframes/taypeer.fig`.
+Product requirements and composition remain in `spec.md`.
 
 From repository root, respecting local RTK instructions:
 

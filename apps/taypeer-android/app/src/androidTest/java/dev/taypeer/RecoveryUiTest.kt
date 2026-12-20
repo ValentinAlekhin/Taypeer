@@ -9,7 +9,7 @@ import org.junit.Test
 import org.junit.Assert.*
 import java.io.File
 
-/** Saved FIG form + real navigation, encrypted publication, process closure and adopted catalog. */
+/** Checks navigation, encrypted publication, process closure and the adopted catalog. */
 class RecoveryUiTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private lateinit var document: PublicDocumentUiFixture

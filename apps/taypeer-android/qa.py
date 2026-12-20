@@ -390,7 +390,7 @@ def screen_size(env: dict[str, str], serial: str, dp: str):
     width, height = map(int, dp.split("x"))
     old = {key: override_value(adb(env, serial, "shell", "wm", key).stdout) for key in ("size", "density")}
     try:
-        # mdpi makes the exported Compose pixels and mockup dp directly comparable.
+        # At mdpi, 1 dp maps to one captured pixel.
         adb(env, serial, "shell", "wm", "density", "160")
         adb(env, serial, "shell", "wm", "size", f"{width}x{height}")
         yield
@@ -428,7 +428,7 @@ def extract_screenshots(archive: bytes, destination: Path) -> list[str]:
 
 def visual_arguments(locale: str, theme: str, font: str, size: str) -> dict[str, str]:
     width, height = map(int, size.split("x"))
-    # FIG reserves status 32 dp + navigation 24 dp; captures contain product content only.
+    # Exclude the status (32 dp) and navigation (24 dp) bars from content captures.
     return {"qaLocale": locale, "qaTheme": theme, "qaFontScale": font,
             "qaWidthDp": str(width), "qaHeightDp": str(height - 56)}
 

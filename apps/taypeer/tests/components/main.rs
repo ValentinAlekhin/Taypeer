@@ -27,11 +27,8 @@ struct Case {
     text: String,
     width: u32,
     height: u32,
-    design: Design,
     #[serde(default)]
     preview: Option<Preview>,
-    #[serde(default, rename = "background")]
-    _background: Option<[u8; 3]>,
     #[serde(default)]
     observations: std::collections::BTreeMap<String, String>,
 }
@@ -94,25 +91,6 @@ impl Preview {
 enum State {
     Rest,
     Focus,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Design {
-    page: String,
-    node: String,
-    #[serde(default)]
-    ancestors: Vec<String>,
-    #[serde(default)]
-    anchors: std::collections::BTreeMap<String, String>,
-    #[serde(default, rename = "export_scope")]
-    _export_scope: Option<ExportScope>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "kebab-case")]
-enum ExportScope {
-    Ancestor,
 }
 
 struct Options {
@@ -190,7 +168,7 @@ impl Options {
 
 fn catalog() -> Result<Catalog> {
     let catalog: Catalog = serde_json::from_str(CATALOG)?;
-    if catalog.schema_version != 2 || catalog.cases.is_empty() {
+    if catalog.schema_version != 3 || catalog.cases.is_empty() {
         return Err("unsupported or empty component catalog".into());
     }
     let mut ids = HashSet::new();
@@ -204,26 +182,12 @@ fn catalog() -> Result<Catalog> {
             || !(1..=4096).contains(&case.width)
             || !(1..=4096).contains(&case.height)
             || case.text.contains(['\n', '\0'])
-            || case.design.page.is_empty()
-            || case.design.node.is_empty()
             || (case.kind != Kind::Panel && !["name", "url"].contains(&case.label.as_str()))
             || (case.kind == Kind::Panel) != case.preview.is_some()
-            || case.design.ancestors.iter().any(String::is_empty)
-            || (case.kind == Kind::EditorRow
-                && (case.design.ancestors.is_empty()
-                    || ["label", "field", "text"]
-                        .iter()
-                        .any(|role| case.design.anchors.get(*role).is_none_or(String::is_empty))))
-            || (case.kind != Kind::EditorRow
-                && case.kind != Kind::Panel
-                && !case.design.node.ends_with(match (case.kind, case.state) {
-                    // Row controls intentionally retain the same paint in focus.
-                    (Kind::RowField, _) => "/ rest",
-                    (_, State::Rest) => "/ rest",
-                    (_, State::Focus) => "/ focus",
-                }))
+            || (case.kind == Kind::Panel && case.state == State::Focus)
+            || case.observations.values().any(String::is_empty)
         {
-            return Err("invalid component identity, dimensions or design target".into());
+            return Err("invalid component case".into());
         }
     }
     Ok(catalog)

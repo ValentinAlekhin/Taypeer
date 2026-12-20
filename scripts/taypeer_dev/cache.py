@@ -35,9 +35,7 @@ BUILD_COMMAND = re.compile(
 )
 DEV_COMMAND = re.compile(r"(?:^|[/\s])dev\.py(?:\s|$)")
 ACTIVE_DEV_ACTIONS = {
-    "design": ("build", "verify", "export", "publish"),
     "android": ("host", "test", "visual", "check-host", "build-native"),
-    "ui": ("compare",),
     "setup": ("macos-signing",),
     "fixtures": ("create-corpus",),
 }
@@ -63,7 +61,7 @@ def active_dev_command(command_line):
         return len(arguments) > 2 and arguments[2] == ACTIVE_SPIKE_ACTIONS.get(command)
     if group in ("check", "build", "run"):
         return not command.startswith("-")
-    return command in ACTIVE_DEV_ACTIONS.get(group, ()) and not (group == "ui" and "--list" in options)
+    return command in ACTIVE_DEV_ACTIONS.get(group, ())
 
 
 def checked_path(root, relative):

@@ -22,7 +22,7 @@ internal fun GroupFaviconsScreen(state: GroupFaviconsState) {
         state::updateRecursive, state::updateReplace, state::submit, state::close)
 }
 
-/** Actual saved FIG composition, also used by deterministic public visual fixtures. */
+/** The product and visual tests share this screen. */
 @Composable
 internal fun GroupFaviconsForm(group: String, recursive: Boolean, replace: Boolean, editable: Boolean,
     busy: Boolean, started: Boolean, retryable: Boolean, rows: List<GroupFaviconRow>, failure: GroupFaviconUiFailure?,

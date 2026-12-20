@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "cases": [
     {
       "id": "input-row-focus",
@@ -7,13 +7,6 @@
       "text": "GitHub",
       "width": 232,
       "height": 32,
-      "design": {
-        "page": "03 · Компоненты",
-        "node": "Input / row / Строка записи / rest",
-        "ancestors": [
-          "System / components"
-        ]
-      },
       "kind": "row-field",
       "label": "name"
     },
@@ -23,13 +16,6 @@
       "text": "GitHub",
       "width": 232,
       "height": 32,
-      "design": {
-        "page": "03 · Компоненты",
-        "node": "Input / row / Строка записи / rest",
-        "ancestors": [
-          "System / components"
-        ]
-      },
       "kind": "row-field",
       "label": "name"
     },
@@ -39,13 +25,6 @@
       "text": "Рабочая",
       "width": 232,
       "height": 32,
-      "design": {
-        "page": "03 · Компоненты",
-        "node": "Input / standalone / Название / rest",
-        "ancestors": [
-          "System / components"
-        ]
-      },
       "kind": "field",
       "label": "name"
     },
@@ -55,13 +34,6 @@
       "text": "Рабочая",
       "width": 232,
       "height": 32,
-      "design": {
-        "page": "03 · Компоненты",
-        "node": "Input / standalone / Фокус / focus",
-        "ancestors": [
-          "System / components"
-        ]
-      },
       "kind": "field",
       "label": "name"
     },
@@ -72,20 +44,7 @@
       "state": "rest",
       "text": "GitHub",
       "width": 520,
-      "height": 44,
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "macOS / edit",
-          "Editor"
-        ],
-        "node": "Description row / Название",
-        "anchors": {
-          "label": "Название",
-          "field": "Input / row / Название / rest",
-          "text": "GitHub"
-        }
-      }
+      "height": 44
     },
     {
       "id": "entry-row-url-rest",
@@ -94,21 +53,7 @@
       "state": "rest",
       "text": "https://github.com",
       "width": 520,
-      "height": 44,
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "macOS / edit",
-          "Editor"
-        ],
-        "node": "Description row / URL",
-        "anchors": {
-          "label": "URL",
-          "field": "Input / row / URL / rest",
-          "text": "https://github.com",
-          "action.favicon": "Icon button / Загрузить favicon по URL"
-        }
-      }
+      "height": 44
     },
     {
       "id": "editor-card",
@@ -117,25 +62,6 @@
       "state": "rest",
       "width": 520,
       "height": 757,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "macOS / edit"
-        ],
-        "node": "Editor",
-        "anchors": {
-          "header.title": "Entry title",
-          "action.menu": "Icon button / Действия записи",
-          "action.primary": "Icon button / Вернуться к записи",
-          "action.save": "Icon button / Сохранить запись",
-          "action.cancel": "Icon button / Отменить правки"
-        }
-      },
       "observations": {
         "header.title": "entry-header-title",
         "action.menu": "entry-menu",
@@ -151,23 +77,6 @@
       "state": "rest",
       "width": 520,
       "height": 757,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "macOS / main"
-        ],
-        "node": "Entry detail",
-        "anchors": {
-          "header.title": "Entry title",
-          "action.menu": "Icon button / Действия записи",
-          "action.primary": "Icon button / Редактировать запись"
-        }
-      },
       "observations": {
         "header.title": "entry-header-title",
         "action.menu": "entry-menu",
@@ -180,19 +89,7 @@
       "preview": "sidebar",
       "state": "rest",
       "width": 224,
-      "height": 757,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "macOS / main"
-        ],
-        "node": "Sidebar / groups"
-      }
+      "height": 757
     },
     {
       "id": "history-panel",
@@ -200,17 +97,7 @@
       "preview": "history",
       "state": "rest",
       "width": 614,
-      "height": 560,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [],
-        "node": "Tabs / История"
-      }
+      "height": 560
     },
     {
       "id": "generator-password",
@@ -218,19 +105,7 @@
       "preview": "generator-password",
       "state": "rest",
       "width": 560,
-      "height": 440,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "Dialog / generator"
-        ],
-        "node": "Generator content"
-      }
+      "height": 440
     },
     {
       "id": "database-form",
@@ -238,19 +113,7 @@
       "preview": "database-form",
       "state": "rest",
       "width": 720,
-      "height": 472,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "Dialog / create"
-        ],
-        "node": "Database form"
-      }
+      "height": 472
     },
     {
       "id": "group-form",
@@ -258,19 +121,7 @@
       "preview": "group-form",
       "state": "rest",
       "width": 680,
-      "height": 288,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "Dialog / group"
-        ],
-        "node": "Group form"
-      }
+      "height": 288
     },
     {
       "id": "invitation-panel",
@@ -278,19 +129,7 @@
       "preview": "invitation",
       "state": "rest",
       "width": 696,
-      "height": 244,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "Dialog / invite"
-        ],
-        "node": "Invitation content"
-      }
+      "height": 244
     },
     {
       "id": "receive-panel",
@@ -298,19 +137,7 @@
       "preview": "receive",
       "state": "rest",
       "width": 640,
-      "height": 400,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "macOS / receive"
-        ],
-        "node": "Receive content"
-      }
+      "height": 400
     },
     {
       "id": "advanced-edit",
@@ -318,17 +145,7 @@
       "preview": "advanced-edit",
       "state": "rest",
       "width": 614,
-      "height": 560,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [],
-        "node": "Tabs / Дополнительно"
-      }
+      "height": 560
     },
     {
       "id": "appearance-edit",
@@ -336,17 +153,7 @@
       "preview": "appearance-edit",
       "state": "rest",
       "width": 614,
-      "height": 560,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [],
-        "node": "Tabs / Вид"
-      }
+      "height": 560
     },
     {
       "id": "properties",
@@ -354,17 +161,7 @@
       "preview": "properties",
       "state": "rest",
       "width": 614,
-      "height": 560,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [],
-        "node": "Tabs / Свойства"
-      }
+      "height": 560
     },
     {
       "id": "advanced-view",
@@ -372,19 +169,7 @@
       "preview": "advanced-view",
       "state": "rest",
       "width": 614,
-      "height": 500,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "03 · Компоненты",
-        "ancestors": [
-          "System / components"
-        ],
-        "node": "Component / Дополнительно / просмотр"
-      }
+      "height": 500
     },
     {
       "id": "appearance-view",
@@ -392,19 +177,7 @@
       "preview": "appearance-view",
       "state": "rest",
       "width": 614,
-      "height": 500,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "03 · Компоненты",
-        "ancestors": [
-          "System / components"
-        ],
-        "node": "Component / Вид / просмотр"
-      }
+      "height": 500
     },
     {
       "id": "settings-panel",
@@ -412,19 +185,7 @@
       "preview": "settings",
       "state": "rest",
       "width": 1320,
-      "height": 757,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "macOS / settings"
-        ],
-        "node": "Settings content"
-      }
+      "height": 757
     },
     {
       "id": "history-snapshot",
@@ -432,17 +193,7 @@
       "preview": "history-snapshot",
       "state": "rest",
       "width": 614,
-      "height": 650,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [],
-        "node": "Tabs / saved-revision"
-      }
+      "height": 650
     },
     {
       "id": "devices-table",
@@ -450,19 +201,7 @@
       "preview": "devices",
       "state": "rest",
       "width": 1039,
-      "height": 182,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "macOS / devices"
-        ],
-        "node": "Table / devices"
-      }
+      "height": 182
     },
     {
       "id": "generator-passphrase",
@@ -470,19 +209,7 @@
       "preview": "generator-passphrase",
       "state": "rest",
       "width": 744,
-      "height": 438,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "Dialog / passphrase"
-        ],
-        "node": "Passphrase content"
-      }
+      "height": 438
     },
     {
       "id": "entry-move-destinations",
@@ -490,19 +217,7 @@
       "preview": "entry-move",
       "state": "rest",
       "width": 632,
-      "height": 230,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "Dialog / move-entry"
-        ],
-        "node": "Table / destination"
-      }
+      "height": 230
     },
     {
       "id": "icon-option-selected",
@@ -510,20 +225,7 @@
       "preview": "icon-option",
       "state": "rest",
       "width": 48,
-      "height": 44,
-      "background": [
-        13,
-        13,
-        13
-      ],
-      "design": {
-        "page": "01 · Desktop",
-        "ancestors": [
-          "Dialog / icon-picker"
-        ],
-        "node": "Icon option / key-round",
-        "export_scope": "ancestor"
-      }
+      "height": 44
     }
   ]
 }

@@ -1,10 +1,11 @@
-"""Android host checks and variant-matched Rust/UniFFI builds."""
+"""Android QA, host checks and variant-matched Rust/UniFFI builds."""
 
 import importlib
 import importlib.util
 import io
 import os
 from pathlib import Path
+import shlex
 import shutil
 import struct
 import sys
@@ -86,12 +87,31 @@ def copy_library(source, destination):
     shutil.copy2(source, destination)
 
 
-def verify_apk(project, apk):
-    specification = importlib.util.spec_from_file_location(
-        "taypeer_apk_verification", project / "verify-apk.py"
-    )
+def _load_script(path):
+    specification = importlib.util.spec_from_file_location(f"taypeer_android_{path.stem}", path)
     module = importlib.util.module_from_spec(specification)
     specification.loader.exec_module(module)
+    return module
+
+
+def run_qa(runner, arguments):
+    runner.note(f"Android QA: {shlex.join(arguments)}")
+    if runner.dry_run:
+        return 0
+    qa = _load_script(runner.root / ANDROID_PROJECT / "qa.py")
+    try:
+        return qa.main(arguments, prog=f"{sys.argv[0]} android")
+    except SystemExit as error:
+        if error.code is None:
+            return 0
+        if isinstance(error.code, int):
+            return error.code
+        print(error.code, file=sys.stderr)
+        return 1
+
+
+def verify_apk(project, apk):
+    module = _load_script(project / "verify-apk.py")
     try:
         module.verify(apk)
     except (AssertionError, OSError, ValueError, struct.error, zipfile.BadZipFile) as error:
